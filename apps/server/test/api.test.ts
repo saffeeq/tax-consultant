@@ -123,6 +123,20 @@ describe("admin", () => {
     expect(list.body.total).toBe(1);
   });
 
+  it("lists users by last use or by newest sign-up", async () => {
+    const admin = await signup("admin@example.org");
+    clock = new Date(clock.getTime() + 60000);
+    await signup("b@example.org");
+    clock = new Date(clock.getTime() + 60000);
+    await request(app).post("/api/ping").set("Authorization", `Bearer ${admin.body.token}`).send({ app: "desktop", appVersion: "0.3.0" });
+    const auth = `Bearer ${admin.body.token}`;
+    const seen = await request(app).get("/api/admin/users?sort=seen").set("Authorization", auth);
+    expect(seen.body.users.map((u: { email: string }) => u.email)).toEqual(["admin@example.org", "b@example.org"]);
+    expect(seen.body.users[0].apps).toEqual(expect.arrayContaining(["web", "desktop"]));
+    const fresh = await request(app).get("/api/admin/users?sort=new").set("Authorization", auth);
+    expect(fresh.body.users.map((u: { email: string }) => u.email)).toEqual(["b@example.org", "admin@example.org"]);
+  });
+
   it("publishes a rule pack that apps can download", async () => {
     const admin = await signup("admin@example.org");
     const pack = { schemaVersion: 1, rulesVersion: "2026.12.11", years: { "2026-27": { old: { slabs: { general: [{ upTo: null, rate: 0.3 }] } } } } };

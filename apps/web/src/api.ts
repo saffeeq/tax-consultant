@@ -74,7 +74,39 @@ export interface PublishedPack {
   publishedAt: string;
 }
 
+export type AppName = "web" | "desktop" | "android" | "ios";
+
+export interface UserStats {
+  totalUsers: number;
+  disabledUsers: number;
+  newLast7Days: number;
+  activeLast30Days: number;
+  byApp: Partial<Record<AppName, number>>;
+  byState: { state: string; users: number }[];
+}
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  office: string | null;
+  state: string | null;
+  role: string;
+  disabled: boolean;
+  createdAt: string;
+  lastSeenAt: string | null;
+  apps: AppName[];
+}
+
 export const admin = {
+  stats: (token: string) => call<UserStats>("/admin/stats", undefined, token),
+  users: (token: string, q: { search: string; sort: "seen" | "new"; limit: number; offset: number }) =>
+    call<{ total: number; users: AdminUser[] }>(
+      `/admin/users?${new URLSearchParams({ search: q.search, sort: q.sort, limit: String(q.limit), offset: String(q.offset) })}`,
+      undefined,
+      token,
+    ),
+  setDisabled: (token: string, id: number, disabled: boolean) => call<unknown>(`/admin/users/${id}/disabled`, { disabled }, token),
   listRules: (token: string) => call<{ packs: PublishedPack[] }>("/admin/rules", undefined, token),
   publishRules: (token: string, pack: unknown) => call<{ rulesVersion: string }>("/admin/rules", pack, token),
   withdrawRules: (token: string, version: string) =>

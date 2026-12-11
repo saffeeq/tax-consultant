@@ -6,6 +6,7 @@ import { admin, auth, session, type PublishedPack } from "../api";
 import { amt } from "../format";
 import { Message } from "../ui";
 import { SettingsEditor } from "./SettingsEditor";
+import { AdminUsers } from "./AdminUsers";
 
 const SAMPLE_INCOMES = [700000, 1200000, 1500000, 2500000, 6000000];
 
@@ -23,6 +24,7 @@ export function AdminScreen() {
   const [cand, setCand] = useState<Candidate | null>(null);
   const [msg, setMsg] = useState({ text: "", error: false });
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<"users" | "rules">("users");
 
   async function load() {
     try {
@@ -99,14 +101,22 @@ export function AdminScreen() {
     }
   };
 
+  const switcher = (
+    <div className="row no-print" style={{ marginTop: 0, marginBottom: 12 }}>
+      <button className={view === "users" ? "" : "secondary"} onClick={() => setView("users")}>Users</button>
+      <button className={view === "rules" ? "" : "secondary"} onClick={() => setView("rules")}>Tax rules and settings</button>
+    </div>
+  );
+  if (view === "users") return <>{switcher}<AdminUsers /></>;
+
   return (
     <>
+      {switcher}
       <div className="box">
         <h1>Tax rules</h1>
         <p>
           Rules in use on the server: <b>{current?.rulesVersion ?? "none published (apps use their built-in rules)"}</b>.{" "}
           <button className="link" onClick={downloadCurrent}>Download it</button> to make changes, change <code>rulesVersion</code>, then choose the file below.
-          User count and accounts are on the <a href="/admin.html">admin page</a>.
         </p>
         <div className="row">
           <label className="secondary-file">

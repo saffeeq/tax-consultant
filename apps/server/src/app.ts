@@ -177,7 +177,7 @@ export function createApp(deps: AppDeps) {
   api.get("/admin/users", auth, adminOnly, wrap(async (req, res) => {
     const limitN = Math.min(200, Math.max(1, Number(req.query.limit ?? 50)));
     const offset = Math.max(0, Number(req.query.offset ?? 0));
-    res.json(await store.listUsers(clean(req.query.search, 100), limitN, offset));
+    res.json(await store.listUsers(clean(req.query.search, 100), limitN, offset, req.query.sort === "seen" ? "seen" : "new"));
   }));
 
   api.post("/admin/users/:id/disabled", auth, adminOnly, wrap(async (req, res) => {

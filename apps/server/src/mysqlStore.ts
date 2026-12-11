@@ -1,5 +1,5 @@
 import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
-import { APPS, type App, type AppVersion, type NewUser, type Platform, type Stats, type Store, type User } from "./types.js";
+import { APPS, type App, type AppVersion, type NewUser, type Platform, type Stats, type Store, type User, type UserSort } from "./types.js";
 
 type Row = RowDataPacket & Record<string, any>;
 
@@ -77,14 +77,14 @@ export class MysqlStore implements Store {
       byState: states.map((r) => ({ state: r.state, users: Number(r.users) })),
     };
   }
-  async listUsers(search: string, limit: number, offset: number) {
+  async listUsers(search: string, limit: number, offset: number, sort: UserSort = "new") {
     const like = `%${search}%`;
     const where = search ? "WHERE u.name LIKE ? OR u.email LIKE ? OR u.office LIKE ?" : "";
     const params = search ? [like, like, like] : [];
     const [c] = await this.rows(`SELECT COUNT(*) n FROM users u ${where}`, params);
     const rows = await this.rows(
       `SELECT u.*, GROUP_CONCAT(a.app) apps FROM users u LEFT JOIN app_usage a ON a.user_id = u.id ${where}
-       GROUP BY u.id ORDER BY u.created_at DESC LIMIT ? OFFSET ?`,
+       GROUP BY u.id ORDER BY ${sort === "seen" ? "u.last_seen_at IS NULL, u.last_seen_at DESC," : ""} u.created_at DESC, u.id DESC LIMIT ? OFFSET ?`,
       [...params, limit, offset],
     );
     return {

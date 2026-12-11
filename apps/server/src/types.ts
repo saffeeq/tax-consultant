@@ -34,6 +34,9 @@ export interface Stats {
   byState: { state: string; users: number }[];
 }
 
+/** "seen" = last used first, "new" = newest sign-up first. */
+export type UserSort = "seen" | "new";
+
 export interface UserListItem {
   id: number;
   name: string;
@@ -73,7 +76,7 @@ export interface Store {
   /** Returns the user id if the token is valid and unused, and marks it used. */
   consumeReset(tokenHash: string, now: Date): Promise<number | null>;
   stats(now: Date): Promise<Stats>;
-  listUsers(search: string, limit: number, offset: number): Promise<{ total: number; users: UserListItem[] }>;
+  listUsers(search: string, limit: number, offset: number, sort?: UserSort): Promise<{ total: number; users: UserListItem[] }>;
   publishRulePack(p: { rulesVersion: string; schemaVersion: number; body: string; publishedBy: number }): Promise<void>;
   latestRulePack(): Promise<RulePackRow | null>;
   listRulePacks(): Promise<Omit<RulePackRow, "body">[]>;
