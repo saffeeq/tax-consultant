@@ -169,7 +169,7 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
             <div className="sign"><div>Place: {office.place}<br />Date:</div><div className="r">Drawing and disbursing officer<br />{office.officerName}</div></div>
           </div>
         )}
-        {kind === "statement" && picked.map((r) => <StatementPrint key={r.emp.id} office={office} emp={r.emp} s={r.s} regime={r.result.regime} />)}
+        {kind === "statement" && picked.map((r) => <StatementPrint key={r.emp.id} office={office} emp={r.emp} s={r.s} regime={r.result.regime} year={r.year} />)}
         {kind === "form16" && picked.map((r) => <Form16Print key={r.emp.id} office={office} r={r} />)}
         {kind === "form12bb" && picked.map((r) => <Form12BBPrint key={r.emp.id} office={office} r={r} />)}
       </div>

@@ -209,7 +209,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
       </div>
       {report && printing && (
         <div className="print-only">
-          {(printing === "statement" || (printing === "all" && reportOn("statement"))) && <StatementPrint office={props.office} emp={report.emp} s={report.s} regime={report.result.regime} />}
+          {(printing === "statement" || (printing === "all" && reportOn("statement"))) && <StatementPrint office={props.office} emp={report.emp} s={report.s} regime={report.result.regime} year={report.year} />}
           {(printing === "relief" || (printing === "all" && reportOn("relief"))) && report.result.relief && <ReliefPrint office={props.office} emp={report.emp} r={report.result.relief} />}
           {(printing === "form16" || (printing === "all" && reportOn("form16"))) && <Form16Print office={props.office} r={report} />}
           {(printing === "form12bb" || (printing === "all" && reportOn("form12bb"))) && <Form12BBPrint office={props.office} r={report} />}
