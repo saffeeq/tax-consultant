@@ -17,7 +17,7 @@ cPanel → **Domains** (or **Subdomains**) → create `tax.keralaservice.org`. T
 
 ## 3. Email for password resets
 
-cPanel → **Email Accounts**: create `noreply@keralaservice.org`. Under **Connect Devices** note the
+cPanel → **Email Accounts**: create `tax@keralaservice.org`. Under **Connect Devices** note the
 outgoing (SMTP) server, port (usually 465 with SSL) and use the mailbox password.
 
 ## 4. Build the upload folder
