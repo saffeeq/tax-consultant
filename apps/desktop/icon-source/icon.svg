@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#119c8c"/><stop offset="1" stop-color="#0f766e"/>
+      <stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#15803d"/>
     </linearGradient>
     <linearGradient id="key" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#050505"/>
@@ -17,6 +17,6 @@
   </g>
   <!-- CONSULTANT bar -->
   <rect x="52" y="300" width="408" height="84" rx="18" fill="#fff"/>
-  <text x="256" y="362" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="800" font-size="58" fill="#0f766e" text-anchor="middle" textLength="370" lengthAdjust="spacingAndGlyphs">CONSULTANT</text>
-  <text x="256" y="432" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="700" font-size="30" fill="#ccfbf1" text-anchor="middle" textLength="300" lengthAdjust="spacing">UNLIMITED</text>
+  <text x="256" y="362" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="800" font-size="58" fill="#15803d" text-anchor="middle" textLength="370" lengthAdjust="spacingAndGlyphs">CONSULTANT</text>
+  <text x="256" y="432" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="700" font-size="30" fill="#dcfce7" text-anchor="middle" textLength="300" lengthAdjust="spacing">UNLIMITED</text>
 </svg>
