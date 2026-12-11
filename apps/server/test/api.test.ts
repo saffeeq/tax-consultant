@@ -1,0 +1,135 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+import type { Mail } from "../src/mailer.js";
+import { MemoryStore } from "../src/memoryStore.js";
+
+let store: MemoryStore;
+let sent: Mail[];
+let clock: Date;
+let app: ReturnType<typeof createApp>;
+
+beforeEach(() => {
+  store = new MemoryStore();
+  sent = [];
+  clock = new Date("2026-12-11T04:00:00Z");
+  store.now = () => clock;
+  app = createApp({
+    store,
+    mailer: { send: async (m) => void sent.push(m) },
+    jwtSecret: "test-secret-that-is-long-enough-1234567890",
+    publicUrl: "https://tax.example.org",
+    adminEmails: ["admin@example.org"],
+    allowedOrigins: ["tauri://localhost"],
+    now: () => clock,
+    bcryptRounds: 4,
+    noRateLimit: true,
+  });
+});
+
+const signup = (email: string, extra: Record<string, unknown> = {}) =>
+  request(app).post("/api/auth/signup").send({ name: "Test User", email, password: "secret123", office: "Test School", state: "Kerala", ...extra });
+
+describe("sign-up and sign-in", () => {
+  it("creates an account and returns a token", async () => {
+    const r = await signup("User@Example.org");
+    expect(r.status).toBe(201);
+    expect(r.body.user.email).toBe("user@example.org");
+    expect(r.body.user.role).toBe("user");
+    const me = await request(app).get("/api/me").set("Authorization", `Bearer ${r.body.token}`);
+    expect(me.body.user.office).toBe("Test School");
+  });
+
+  it("stores only a password hash", async () => {
+    await signup("a@example.org");
+    expect(store.users[0]!.passwordHash).not.toContain("secret123");
+  });
+
+  it("rejects duplicates, bad emails and short passwords", async () => {
+    await signup("a@example.org");
+    expect((await signup("a@example.org")).status).toBe(409);
+    expect((await signup("not-an-email")).status).toBe(400);
+    expect((await signup("b@example.org", { password: "short" })).status).toBe(400);
+  });
+
+  it("signs in with the right password only", async () => {
+    await signup("a@example.org");
+    expect((await request(app).post("/api/auth/login").send({ email: "a@example.org", password: "wrong-pass" })).status).toBe(401);
+    const ok = await request(app).post("/api/auth/login").send({ email: "A@example.org", password: "secret123", app: "desktop" });
+    expect(ok.status).toBe(200);
+    expect(store.usage.map((u) => u.app).sort()).toEqual(["desktop", "web"]);
+  });
+
+  it("blocks disabled accounts", async () => {
+    const r = await signup("a@example.org");
+    await store.setDisabled(r.body.user.id, true);
+    expect((await request(app).post("/api/auth/login").send({ email: "a@example.org", password: "secret123" })).status).toBe(403);
+    expect((await request(app).get("/api/me").set("Authorization", `Bearer ${r.body.token}`)).status).toBe(401);
+  });
+});
+
+describe("password reset by email", () => {
+  it("sends a one-time link that sets a new password", async () => {
+    await signup("a@example.org");
+    const f = await request(app).post("/api/auth/forgot").send({ email: "a@example.org" });
+    expect(f.body.ok).toBe(true);
+    expect(sent).toHaveLength(1);
+    const token = sent[0]!.text.match(/token=([0-9a-f]{64})/)![1];
+    expect(sent[0]!.text).toContain("https://tax.example.org/reset.html?token=");
+
+    const r = await request(app).post("/api/auth/reset").send({ token, password: "newpass123" });
+    expect(r.status).toBe(200);
+    expect((await request(app).post("/api/auth/login").send({ email: "a@example.org", password: "newpass123" })).status).toBe(200);
+    expect((await request(app).post("/api/auth/reset").send({ token, password: "another123" })).status).toBe(400);
+  });
+
+  it("does not reveal whether an email is registered", async () => {
+    const r = await request(app).post("/api/auth/forgot").send({ email: "nobody@example.org" });
+    expect(r.status).toBe(200);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("expires links after an hour", async () => {
+    await signup("a@example.org");
+    await request(app).post("/api/auth/forgot").send({ email: "a@example.org" });
+    const token = sent[0]!.text.match(/token=([0-9a-f]{64})/)![1];
+    clock = new Date(clock.getTime() + 61 * 60000);
+    expect((await request(app).post("/api/auth/reset").send({ token, password: "newpass123" })).status).toBe(400);
+  });
+});
+
+describe("admin", () => {
+  it("counts users by app and state, for admins only", async () => {
+    const admin = await signup("admin@example.org");
+    expect(admin.body.user.role).toBe("admin");
+    const user = await signup("u@example.org", { state: "Tamil Nadu", app: "android" });
+    expect((await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${user.body.token}`)).status).toBe(403);
+    const s = await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${admin.body.token}`);
+    expect(s.body.totalUsers).toBe(2);
+    expect(s.body.byApp).toMatchObject({ web: 1, android: 1, desktop: 0 });
+    expect(s.body.byState).toEqual(expect.arrayContaining([{ state: "Kerala", users: 1 }, { state: "Tamil Nadu", users: 1 }]));
+    const list = await request(app).get("/api/admin/users?search=u@").set("Authorization", `Bearer ${admin.body.token}`);
+    expect(list.body.total).toBe(1);
+  });
+
+  it("publishes a rule pack that apps can download", async () => {
+    const admin = await signup("admin@example.org");
+    const pack = { schemaVersion: 1, rulesVersion: "2026.12.11", years: { "2026-27": { old: { slabs: { general: [{ upTo: null, rate: 0.3 }] } } } } };
+    expect((await request(app).get("/api/rules/latest")).status).toBe(404);
+    const p = await request(app).post("/api/admin/rules").set("Authorization", `Bearer ${admin.body.token}`).send(pack);
+    expect(p.status).toBe(201);
+    const dup = await request(app).post("/api/admin/rules").set("Authorization", `Bearer ${admin.body.token}`).send(pack);
+    expect(dup.status).toBe(409);
+    const bad = await request(app).post("/api/admin/rules").set("Authorization", `Bearer ${admin.body.token}`).send({ hello: 1 });
+    expect(bad.status).toBe(400);
+    const latest = await request(app).get("/api/rules/latest");
+    expect(latest.body.rulesVersion).toBe("2026.12.11");
+  });
+
+  it("allows CORS only for listed app origins", async () => {
+    const ok = await request(app).get("/api/health").set("Origin", "tauri://localhost");
+    expect(ok.headers["access-control-allow-origin"]).toBe("tauri://localhost");
+    const no = await request(app).get("/api/health").set("Origin", "https://evil.example");
+    expect(no.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});
