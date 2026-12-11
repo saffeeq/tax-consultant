@@ -386,3 +386,5 @@ table.f12 input { padding:5px 7px; }
 .sumbar > div { flex:1; min-width:150px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:#f8fafc; }
 .sumbar span { display:block; font-size:12px; color:var(--muted); }
 .sumbar b { font-size:16px; }
+.h-named .x { color:#b91c1c; }
+th.h-named .ch span { white-space:normal; max-width:110px; }

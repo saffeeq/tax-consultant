@@ -72,7 +72,11 @@ export interface Employee {
  */
 export type CellMode = "auto" | "pct" | "amt";
 
-export type MonthRow = Record<EarningKey | RecoveryKey, number> & { daRate: number; daMode?: CellMode; hraRate?: number; hraMode?: CellMode };
+export type MonthRow = Record<EarningKey | RecoveryKey, number> & {
+  /** Amounts of the named heads under "Other" earnings / "Others" recoveries; other / others hold their total. */
+  otherItems?: Record<string, number>;
+  othersItems?: Record<string, number>;
+  daRate: number; daMode?: CellMode; hraRate?: number; hraMode?: CellMode };
 
 /** One arrear paid during the year (pay revision, DA arrear, ...), entered head by head as in the Excel tool. */
 export interface ArrearItem {
@@ -89,6 +93,8 @@ export interface SalaryYear {
   /** Sum of arrearItems when they are entered; older data has only this row. */
   arrears: MonthRow;
   arrearItems?: ArrearItem[];
+  /** Heads (from the admin's list) shown as their own columns under "Other" earnings and "Others" recoveries. */
+  otherHeads?: { earnings: string[]; recoveries: string[] };
   /** DA scale chosen in the DA column header for this year; missing means the employee's DA scale, -1 means none. */
   daScale?: number;
   /** HRA rate chosen in the HRA column header for this year; missing means the employee's HRA rate. */

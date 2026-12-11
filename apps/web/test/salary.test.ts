@@ -93,3 +93,22 @@ describe("other income and deductions", () => {
     expect(y.extras.sec80D).toBe(75000 - 6000);
   });
 });
+
+describe("named heads under Other / Others", () => {
+  it("keeps the total in other and moves a typed amount into the first head", async () => {
+    const { setHeads, setHeadAmount, headAmount } = await import("../src/salary");
+    const { newSalaryYear } = await import("../src/model");
+    let y = newSalaryYear("e1", "2026-27");
+    y.months[0] = { ...y.months[0]!, other: 500 };
+    y = setHeads(y, "earnings", ["Special allowance"]);
+    expect(headAmount(y.months[0]!, "earnings", "Special allowance")).toBe(500);
+    y = setHeads(y, "earnings", ["Special allowance", "Spark allowance"]);
+    y.months[0] = setHeadAmount(y.months[0]!, "earnings", "Spark allowance", 300);
+    expect(y.months[0]!.other).toBe(800);
+    y = setHeads(y, "earnings", ["Spark allowance"]);
+    expect(y.months[0]!.other).toBe(300);
+    y = setHeads(y, "earnings", []);
+    expect(y.months[0]!.other).toBe(300);
+    expect(y.months[0]!.otherItems).toBeUndefined();
+  });
+});

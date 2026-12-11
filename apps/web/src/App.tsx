@@ -170,7 +170,10 @@ export function App() {
         )}
         {rulesNotice && (
           <div className="banner no-print">
-            Tax rules were updated to version {rulesNotice.version} (changes for FY {rulesNotice.changedYears.join(", ")}).
+            Tax rules were updated to version {rulesNotice.version} ({[
+              ...(rulesNotice.changedYears.some((y) => y !== "settings") ? [`changes for FY ${rulesNotice.changedYears.filter((y) => y !== "settings").join(", ")}`] : []),
+              ...(rulesNotice.changedYears.includes("settings") ? ["settings and rates from the admin"] : []),
+            ].join("; ")}).
             All statements now use the new rules; please check and print again where needed.{" "}
             <button className="link" onClick={() => setRulesNotice(null)}>OK</button>
           </div>
