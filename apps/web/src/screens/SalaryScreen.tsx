@@ -91,6 +91,12 @@ export function SalaryScreen(props: { office: Office; employees: Employee[]; emp
             <Money label="Festival allowance / bonus" value={year.festivalAllowance} onChange={(v) => change({ ...year, festivalAllowance: v })} />
             <Money label="Earned leave surrender" value={year.leaveSurrender} onChange={(v) => change({ ...year, leaveSurrender: v })} />
             <Money label="Refund of excess drawn" value={year.refundOfExcess} onChange={(v) => change({ ...year, refundOfExcess: v })} />
+            <label>
+              Arrears and lump sums paid with the salary of
+              <select value={year.lumpSumMonth ?? 11} onChange={(e) => change({ ...year, lumpSumMonth: Number(e.target.value) })}>
+                {MONTHS.map((m, i) => <option key={m} value={i}>{m}-{String(i < 10 ? fyStart : fyStart + 1).slice(2)}</option>)}
+              </select>
+            </label>
             {emp?.residence === "rented" && <Money label="Rent paid for the year" value={year.rentPaid} onChange={(v) => change({ ...year, rentPaid: v })} />}
           </div>
         )}

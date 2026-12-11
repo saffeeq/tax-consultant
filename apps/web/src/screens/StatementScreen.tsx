@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { employees as empStore } from "../db";
 import { amt } from "../format";
 import { useSalaryYear } from "../hooks/useSalaryYear";
-import type { Employee, Office, YearExtras } from "../model";
+import { PAN_RE, type Employee, type Office, type YearExtras } from "../model";
 import { computeBoth } from "../statement";
-import { Message, Money, SaveStatus } from "../ui";
+import { Message, Money, SaveStatus, Text } from "../ui";
 import { EmployeePicker } from "./EmployeePicker";
 import { StatementPrint, StatementTable } from "./StatementView";
 
@@ -54,7 +54,7 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
           <button className="secondary" disabled={!chosen} onClick={() => window.print()}>Print statement</button>
         </div>
         <Message text={error} error />
-        <p className="muted">Salary, GPF, LIC, SLI, GIS, GPAIS, NPS and TDS come from the Salary tab. Enter the rest here.{!isOld && " In the new regime most deductions are not allowed; they are kept for comparison."}</p>
+        <p className="muted">Salary, GPF, LIC, SLI, GIS, GPAIS (80C), NPS, Medisep (80D) and TDS come from the Salary tab. Enter the rest here.{!isOld && " In the new regime most deductions are not allowed; they are kept for comparison."}</p>
 
         <h2>Salary items</h2>
         <div className="grid2">
@@ -87,7 +87,7 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
           <Money label="80C: others" value={x.more80C.other} onChange={(v) => setX({ more80C: { ...x.more80C, other: v } })} />
           <Money label="80CCC: pension fund" value={x.sec80CCC} onChange={(v) => setX({ sec80CCC: v })} />
           <Money label="80CCD(1B): additional NPS" value={x.sec80CCD1B} onChange={(v) => setX({ sec80CCD1B: v })} />
-          <Money label="80D: medical insurance" value={x.sec80D} onChange={(v) => setX({ sec80D: v })} />
+          <Money label="80D: other medical insurance (Medisep is added from salary)" value={x.sec80D} onChange={(v) => setX({ sec80D: v })} />
           <Money label="80DD: disabled dependant" value={x.sec80DD} onChange={(v) => setX({ sec80DD: v })} />
           <Money label="80DDB: specified diseases" value={x.sec80DDB} onChange={(v) => setX({ sec80DDB: v })} />
           <Money label="80E: education loan interest" value={x.sec80E} onChange={(v) => setX({ sec80E: v })} />
@@ -96,6 +96,19 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
           <Money label="80GGC: political party donations" value={x.sec80GGC} onChange={(v) => setX({ sec80GGC: v })} />
           <Money label="80TTA / 80TTB: interest" value={x.sec80TTA} onChange={(v) => setX({ sec80TTA: v })} />
           <Money label="80U: person with disability" value={x.sec80U} onChange={(v) => setX({ sec80U: v })} />
+        </div>
+
+        <h2>Details for Form 12BB / 124</h2>
+        <div className="grid2">
+          {emp.residence === "rented" && <>
+            <Text label="Landlord's name" value={x.landlordName} onChange={(v) => setX({ landlordName: v })} />
+            <Text label="Landlord's address" value={x.landlordAddress} onChange={(v) => setX({ landlordAddress: v })} />
+            <Text label="Landlord's PAN (rent above Rs. 1 lakh)" value={x.landlordPan} upper invalid={!!x.landlordPan && !PAN_RE.test(x.landlordPan)} onChange={(v) => setX({ landlordPan: v })} />
+          </>}
+          <Text label="Lender's name (housing loan)" value={x.lenderName} onChange={(v) => setX({ lenderName: v })} />
+          <Text label="Lender's address" value={x.lenderAddress} onChange={(v) => setX({ lenderAddress: v })} />
+          <Text label="Lender's PAN" value={x.lenderPan} upper invalid={!!x.lenderPan && !PAN_RE.test(x.lenderPan)} onChange={(v) => setX({ lenderPan: v })} />
+          <Text label="LTC evidence / particulars" value={x.ltcDetails} onChange={(v) => setX({ ltcDetails: v })} />
         </div>
 
         <h2>Tax paid outside salary</h2>

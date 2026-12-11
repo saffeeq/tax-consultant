@@ -64,6 +64,10 @@ export const employees = {
 export const salaries = {
   get: async (employeeId: string, fy: string) => (await db()).get("salaries", `${employeeId}:${fy}`),
   put: async (s: SalaryYear) => void (await (await db()).put("salaries", s)),
+  async forEmployees(ids: string[], fy: string) {
+    const d = await db();
+    return Promise.all(ids.map((id) => d.get("salaries", `${id}:${fy}`)));
+  },
 };
 
 export const daTables = {

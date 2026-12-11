@@ -9,10 +9,11 @@ import { EmployeesScreen } from "./screens/EmployeesScreen";
 import { Login } from "./screens/Login";
 import { OfficeScreen } from "./screens/OfficeScreen";
 import { ReliefScreen } from "./screens/ReliefScreen";
+import { ReportsScreen } from "./screens/ReportsScreen";
 import { SalaryScreen } from "./screens/SalaryScreen";
 import { StatementScreen } from "./screens/StatementScreen";
 
-type Tab = "office" | "employees" | "salary" | "statement" | "relief" | "backup";
+type Tab = "office" | "employees" | "salary" | "statement" | "relief" | "reports" | "backup";
 
 export function App() {
   const [user, setUser] = useState<SessionUser | null>(session.user());
@@ -71,9 +72,9 @@ export function App() {
         <button onClick={() => { session.clear(); setUser(null); }}>Sign out</button>
       </header>
       <nav>
-        {(["office", "employees", "salary", "statement", "relief", "backup"] as Tab[]).map((t) => (
+        {(["office", "employees", "salary", "statement", "relief", "reports", "backup"] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} disabled={!office && t !== "office" && t !== "backup"} onClick={() => { setNewOffice(false); setTab(t); }}>
-            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", backup: "Backup" }[t]}
+            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", reports: "Reports", backup: "Backup" }[t]}
           </button>
         ))}
       </nav>
@@ -105,6 +106,9 @@ export function App() {
         )}
         {tab === "relief" && office && (
           <ReliefScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp} />
+        )}
+        {tab === "reports" && office && (
+          <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
         {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
         <p className="muted">Tax rules {rulesVersion || "built in"}. Data is kept in this browser only.</p>

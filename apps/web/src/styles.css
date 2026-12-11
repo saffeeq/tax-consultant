@@ -61,3 +61,12 @@ table.stmt tr.b td { font-weight:600; background:#f9fafb; }
   .print-page .sign .r { text-align:right; }
 }
 @page { size:A4; margin:12mm; }
+table.cons { min-width:1100px; }
+table.cons td, table.cons th { padding:4px 6px; font-size:12.5px; }
+@media print {
+  .print-page .sheet { overflow:visible; }
+  .print-page table.cons { min-width:0; }
+  .print-page table.cons td, .print-page table.cons th { font-size:9.5px; padding:2px 3px; }
+  .print-page.landscape { page: landscape; }
+}
+@page landscape { size: A4 landscape; margin: 10mm; }
