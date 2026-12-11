@@ -36,14 +36,16 @@ export function FyPicker(props: { office: Office; daTables: DaTable[]; onChanged
 
   async function startNext() {
     const list = await empStore.forOffice(office.id);
-    if (!(await ask(`Start FY ${next} for ${office.name}? Each of the ${list.length} employees gets the basic pay and regular items (HRA, CCA, CA, GPF, LIC, SLI, GIS, GPAIS, Medisep, NPS) of their last month in FY ${newest} in every month of FY ${next}, with DA at the new year's rates where they are known. TDS starts at zero. FY ${newest} stays as it is and you can switch back to it at any time.`))) return;
+    if (!(await ask(`Start FY ${next} for ${office.name}? Each of the ${list.length} employees gets the basic pay and regular items (CCA, CA, GPF, LIC, SLI, GIS, GPAIS, Medisep, NPS) of their last month in FY ${newest} in every month of FY ${next}, with DA and HRA worked out at the new year's rates where they are known. TDS starts at zero. FY ${newest} stays as it is and you can switch back to it at any time.`))) return;
     setBusy(true);
     try {
       const scales = daScales(props.daTables, office.state, next);
       for (const e of list) {
         if (await salaries.get(e.id, next)) continue;
         const prev = await salaries.get(e.id, newest);
-        await salaries.put(carryOverYear(prev, e.id, next, scales[e.daScale]?.rates ?? scales[0]?.rates));
+        const scaleIdx = prev?.daScale ?? e.daScale;
+        const rates = scaleIdx >= 0 ? (scales[scaleIdx]?.rates ?? scales[0]?.rates) : undefined;
+        await salaries.put(carryOverYear(prev, e.id, next, rates, prev?.hraRate ?? e.hraRate));
       }
       await offices.put({ ...office, fy: next });
       props.onChanged();

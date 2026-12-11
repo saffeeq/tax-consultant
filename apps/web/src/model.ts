@@ -58,12 +58,27 @@ export interface Employee {
   metro: boolean;
   /** Index of the DA scale in the state's DA table for the year. */
   daScale: number;
+  /** HRA as a fraction of basic pay (0.10, 0.08, 0.06, 0.04); 0 or missing means HRA is typed by hand. */
+  hraRate?: number;
   /** Period with this employer in the year (dd/mm/yyyy); blank means the whole year. */
   fromDate?: string;
   toDate?: string;
 }
 
-export type MonthRow = Record<EarningKey | RecoveryKey, number> & { daRate: number };
+/**
+ * How a DA or HRA cell gets its amount: "auto" from the rate chosen in the column header,
+ * "pct" from a percentage typed in the cell (kept in daRate / hraRate), "amt" an amount typed by hand.
+ * Missing means "amt" when the cell has an amount (older data), otherwise "auto".
+ */
+export type CellMode = "auto" | "pct" | "amt";
+
+export type MonthRow = Record<EarningKey | RecoveryKey, number> & { daRate: number; daMode?: CellMode; hraRate?: number; hraMode?: CellMode };
+
+/** One arrear paid during the year (pay revision, DA arrear, ...), entered head by head as in the Excel tool. */
+export interface ArrearItem {
+  label: string;
+  row: MonthRow;
+}
 
 export interface SalaryYear {
   /** `${employeeId}:${fy}` */
@@ -71,7 +86,13 @@ export interface SalaryYear {
   employeeId: string;
   fy: string;
   months: MonthRow[];
+  /** Sum of arrearItems when they are entered; older data has only this row. */
   arrears: MonthRow;
+  arrearItems?: ArrearItem[];
+  /** DA scale chosen in the DA column header for this year; missing means the employee's DA scale, -1 means none. */
+  daScale?: number;
+  /** HRA rate chosen in the HRA column header for this year; missing means the employee's HRA rate. */
+  hraRate?: number;
   deferred: number;
   festivalAllowance: number;
   leaveSurrender: number;
@@ -114,7 +135,35 @@ export interface YearExtras {
   lenderAddress: string;
   lenderPan: string;
   ltcDetails: string;
+  /** Evidence / particulars typed against each Form 12BB (124) claim, by claim key. */
+  evidence?: Record<string, string>;
+  // ---- Other income and deductions screen (all optional: older data has none) ----
+  /** Fixed deposits: interest received and tax deducted by the bank. Their totals feed otherIncome.fdInterest and fdTds. */
+  fdRows?: FdRow[];
+  fdTds?: number;
+  /** Value of perquisites (section 17(2)), added to salary. */
+  perquisites?: number;
+  /** Salary received from another employer during the year. */
+  otherEmployerSalary?: number;
+  /** Which extra housing loan deduction the 80EEA amount is claimed under. */
+  housingExtraKind?: "80EE" | "80EEA";
+  /** Months (0 = March ... 11 = February) for which rent was paid; HRA of those months only counts. */
+  rentFrom?: number;
+  rentTo?: number;
+  /** Chapter VI-A deductions typed as section + description + amount; totals feed the section fields. */
+  reliefRows?: ReliefRow[];
+  disability80U?: { on: boolean; severe: boolean };
+  disability80DD?: { on: boolean; severe: boolean };
+  /** Health insurance and checkups under 80D; the allowed total (with Medisep) feeds sec80D. */
+  mediclaim?: Mediclaim;
 }
+
+export interface FdRow { bank: string; interest: number; tds: number }
+export const RELIEF_SECTIONS = ["80CCC", "80DDB", "80E", "80G", "80GGC", "80TTA", "80TTB"] as const;
+export type ReliefSection = (typeof RELIEF_SECTIONS)[number];
+export interface ReliefRow { section: ReliefSection; description: string; amount: number }
+export interface MediclaimRow { who: "self" | "parents"; kind: "insurance" | "checkup"; label: string; amount: number }
+export interface Mediclaim { selfSenior: boolean; parentsSenior: boolean; rows: MediclaimRow[] }
 
 export interface ArrearEntry {
   fy: string;

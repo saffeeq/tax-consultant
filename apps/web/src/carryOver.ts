@@ -1,5 +1,6 @@
 import { MONTHS, newSalaryYear, withDefaults, type MonthRow, type SalaryYear } from "./model";
-import { fillDa } from "./salary";
+import { recalcYear } from "./salary";
+import type { EarningKey, RecoveryKey } from "./model";
 
 /** FY after "2026-27" is "2027-28". */
 export function nextFy(fy: string): string {
@@ -13,29 +14,33 @@ export function prevFy(fy: string): string {
 }
 
 /** Items that are usually the same every month and are copied into the new year. TDS, arrears and one-off amounts are not. */
-const FIXED: (keyof MonthRow)[] = ["basic", "hra", "cca", "ca", "gpf", "lic", "sli", "gis", "gpais", "medisep", "nps"];
+const FIXED: (EarningKey | RecoveryKey)[] = ["basic", "cca", "ca", "gpf", "lic", "sli", "gis", "gpais", "medisep", "nps"];
 
 /**
  * A new salary year that starts from the last month of the previous year:
  * last basic pay and the regular items in every month, DA worked out with the new year's rates when they are known.
  */
-export function carryOverYear(prev: SalaryYear | undefined, employeeId: string, fy: string, daRates?: number[]): SalaryYear {
+export function carryOverYear(prev: SalaryYear | undefined, employeeId: string, fy: string, daRates?: number[], hraRate?: number): SalaryYear {
   const fresh = withDefaults(newSalaryYear(employeeId, fy));
   if (!prev) return fresh;
   const last = [...prev.months].reverse().find((m) => m.basic > 0);
   if (!last) return fresh;
-  const template = { ...fresh.months[0]! };
+  const template: MonthRow = { ...fresh.months[0]!, daMode: "auto", hraMode: "auto" };
   for (const k of FIXED) template[k] = last[k] || 0;
   const p = withDefaults(prev).extras;
-  let year: SalaryYear = {
+  const year: SalaryYear = {
     ...fresh,
-    months: MONTHS.map(() => ({ ...template, daRate: last.daRate })),
+    // The DA scale and HRA rate chosen for the year go on to the next year.
+    daScale: prev.daScale,
+    hraRate: prev.hraRate,
+    months: MONTHS.map(() => ({ ...template })),
     extras: {
       ...fresh.extras,
       landlordName: p.landlordName, landlordAddress: p.landlordAddress, landlordPan: p.landlordPan,
       lenderName: p.lenderName, lenderAddress: p.lenderAddress, lenderPan: p.lenderPan,
     },
   };
-  year = daRates?.length ? fillDa(year, daRates) : { ...year, months: year.months.map((m) => ({ ...m, da: Math.round(m.basic * m.daRate) })) };
-  return year;
+  // DA and HRA are worked out from basic pay at the new year's rates (the last DA rate if the new rates are not known yet).
+  const hra = hraRate ?? prev.hraRate ?? last.hraRate ?? (last.basic ? last.hra / last.basic : 0);
+  return recalcYear(year, { daRates: daRates?.length ? daRates : Array(12).fill(last.daRate), hraRate: hra });
 }
