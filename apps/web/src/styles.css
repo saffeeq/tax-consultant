@@ -166,3 +166,7 @@ button.link.big small { font-size:12px; font-weight:500; }
   .print-page.sd table.sd-tds td { text-align:center; }
 }
 @media print { .print-page.sd th { white-space:normal; } }
+
+.emp-nav { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px; padding:8px 10px; background:#f8fafc; border:1px solid var(--line); border-radius:8px; }
+.emp-nav button { width:auto; padding:7px 14px; }
+.emp-nav .ok { color:var(--brand); font-weight:600; }

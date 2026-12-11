@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { daScales, type DaTable } from "../da";
 import { employees as empStore } from "../db";
 import { useSalaryYear } from "../hooks/useSalaryYear";
@@ -81,9 +81,17 @@ export function SalaryScreen(props: {
 }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
   const fy = props.office.fy;
-  const { year, status, change } = useSalaryYear(emp, fy);
+  const { year, status, change, save } = useSalaryYear(emp, fy);
   const scales = daScales(props.daTables, props.office.state, fy);
   const fyStart = Number(fy.slice(0, 4));
+  const [saved, setSaved] = useState("");
+  const wantFocus = useRef(false);
+  useEffect(() => {
+    if (year && wantFocus.current) {
+      wantFocus.current = false;
+      requestAnimationFrame(() => focusCell("m", 0, 0));
+    }
+  }, [year?.id]);
   const lastFocus = useRef<{ r: number; c: number } | null>(null);
   const monthName = (i: number) => `${MONTHS[i]}-${String(i < 10 ? fyStart : fyStart + 1).slice(2)}`;
 
@@ -158,6 +166,32 @@ export function SalaryScreen(props: {
     props.onEmployeeChanged();
   }
 
+  const idx = props.employees.findIndex((e) => e.id === emp.id);
+  const prev = props.employees[idx - 1];
+  const next = props.employees[idx + 1];
+  const go = async (to: Employee | undefined, withSave: boolean) => {
+    if (withSave) await save();
+    if (to) {
+      props.onPick(to.id);
+      window.scrollTo({ top: 0 });
+      wantFocus.current = true;
+    } else if (withSave) {
+      setSaved(`Saved ${emp.name}.`);
+      setTimeout(() => setSaved(""), 2500);
+    }
+  };
+  const navBar = (
+    <div className="emp-nav">
+      <button className="secondary" disabled={!prev} onClick={() => go(prev, false)} title={prev ? `Previous: ${prev.name}` : ""}>‹ Previous</button>
+      <span className="muted">{idx + 1} of {props.employees.length}</span>
+      <button className="secondary" disabled={!next} onClick={() => go(next, false)} title={next ? `Next: ${next.name}` : ""}>Next ›</button>
+      <span style={{ flex: 1 }} />
+      {saved && <span className="ok">{saved}</span>}
+      <button className="secondary" onClick={() => go(undefined, true)}>Save</button>
+      <button disabled={!next} onClick={() => go(next, true)} title={next ? `Save and open ${next.name}` : "This is the last employee"}>Save &amp; Next ›</button>
+    </div>
+  );
+
   const earn = (r: MonthRow) => inr(rowEarnings(r));
   const rec = (r: MonthRow) => inr(rowRecoveries(r));
   const net = (r: MonthRow) => inr(rowEarnings(r) - rowRecoveries(r));
@@ -174,18 +208,19 @@ export function SalaryScreen(props: {
           <div className="chips">
             <span className="chip">{emp.designation || "No designation"}</span>
             <span className="chip">DA: {daScaleIdx >= 0 ? scales[daScaleIdx]?.name ?? "no table" : "typed"}</span>
-            <span className="chip">HRA: {ctx.hraRate ? pct(ctx.hraRate) : "typed"}</span>
+            <span className="chip">HRA: {ctx.hraRate ? pct(ctx.hraRate) : "not set"}</span>
             <span className={`chip ${emp.regime}`}>{emp.regime === "new" ? "New regime" : "Old regime"}</span>
           </div>
           <span style={{ flex: 1 }} />
           <button className="danger" onClick={clearAll} title="Clear all months, arrears and lump sums of this year">Clear all</button>
         </div>
+        {navBar}
         <p className="muted hint">
           Type and press <kbd>Enter</kbd> or the arrow keys to move. DA and HRA fill in from basic pay at the rate chosen in the column header.
           In a DA or HRA cell type an amount, or a percentage such as <b>38%</b>; clear the cell to go back to the header rate.
           <b> ↓</b> in a header copies that column from the selected month (or March) to the months below.
         </p>
-        <div className="sheet sal">
+        <div className="sheet sal" key={year.id}>
           <table>
             <thead>
               <tr className="grp">
@@ -274,7 +309,7 @@ export function SalaryScreen(props: {
         </div>
         <p className="muted hint">Enter each arrear head by head, as in the Excel tool. In the DA cell you can type a percentage of the arrear basic pay, such as 7%. The total goes into the Arrears row above. For arrears of earlier years, also fill the Form 10E tab.</p>
         {items.length > 0 ? (
-          <div className="sheet sal">
+          <div className="sheet sal" key={`a-${year.id}`}>
             <table>
               <thead>
                 <tr>
@@ -308,6 +343,7 @@ export function SalaryScreen(props: {
           <Money label="Refund of excess drawn" value={year.refundOfExcess} onChange={(v) => change({ ...year, refundOfExcess: v })} />
           {emp.residence === "rented" && <Money label="Rent paid for the year" value={year.rentPaid} onChange={(v) => change({ ...year, rentPaid: v })} />}
         </div>
+        <div style={{ marginTop: 14 }}>{navBar}</div>
       </div>
 
       {results.length > 0 && (
