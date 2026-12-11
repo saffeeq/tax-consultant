@@ -27,7 +27,7 @@ function Sec(props: { title: string; total?: number; children: ReactNode; wide?:
 export function OtherScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; onPick: (id: string) => void }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
   const fy = props.office.fy;
-  const { year, status, change } = useSalaryYear(emp, fy);
+  const { year, status, change, save } = useSalaryYear(emp, fy);
   const [tab, setTab] = useState<Tab>(1);
   const start = Number(fy.slice(0, 4));
   const mon = (i: number) => `${MONTHS[i]}-${String(i < 10 ? start : start + 1).slice(2)}`;
@@ -52,6 +52,25 @@ export function OtherScreen(props: { office: Office; employees: Employee[]; empl
       </div>
     );
   }
+
+  const idx = props.employees.findIndex((e) => e.id === emp.id);
+  const prev = props.employees[idx - 1];
+  const next = props.employees[idx + 1];
+  const go = async (to: Employee | undefined, withSave: boolean) => {
+    if (withSave) await save();
+    if (to) {
+      props.onPick(to.id);
+      window.scrollTo({ top: 0 });
+    }
+  };
+  const nav = (
+    <>
+      <button className="secondary" disabled={!prev} onClick={() => go(prev, false)}>‹ Previous</button>
+      <button className="secondary" disabled={!next} onClick={() => go(next, false)}>Next ›</button>
+      <button className="secondary" onClick={() => go(undefined, true)}>Save</button>
+      <button disabled={!next} onClick={() => go(next, true)} title={next ? `Save and open ${next.name}` : "This is the last employee"}>Save &amp; Next ›</button>
+    </>
+  );
 
   const x = y.extras;
   const put = (next: FullYear) => change(syncExtras(next, emp, ded.medisep));
@@ -102,6 +121,7 @@ export function OtherScreen(props: { office: Office; employees: Employee[]; empl
           </div>
           <span style={{ flex: 1 }} />
           <SaveStatus status={status} />
+          {nav}
         </div>
         <div className="oi-tabs">
           <button className={tab === 1 ? "on" : ""} onClick={() => setTab(1)}><b>1</b> Other income, interest</button>
@@ -295,6 +315,7 @@ export function OtherScreen(props: { office: Office; employees: Employee[]; empl
             ))}
           </div>
         )}
+        <div className="emp-nav">{nav}</div>
       </div>
     </div>
   );
