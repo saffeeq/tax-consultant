@@ -57,3 +57,7 @@ export function Choice<T extends string>(props: { label: string; value: T; optio
 export function Message({ text, error }: { text: string; error?: boolean }) {
   return text ? <p className={`msg${error ? " err" : ""}`}>{text}</p> : null;
 }
+
+export function SaveStatus({ status }: { status: "" | "unsaved" | "saved" }) {
+  return <span className="muted">{status === "unsaved" ? "Saving…" : status === "saved" ? "All changes saved" : ""}</span>;
+}

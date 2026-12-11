@@ -1,30 +1,21 @@
-import { computeStatement } from "@tax-consultant/engine";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { daScales, type DaTable } from "../da";
-import { salaries } from "../db";
-import { EARNINGS, LABELS, MONTHS, newSalaryYear, RECOVERIES, type Employee, type MonthRow, type Office, type SalaryYear } from "../model";
-import { annualTotals, copyForward, fillDa, rowEarnings, rowRecoveries, toSalaryInput } from "../salary";
-import { Message, Money, rupees } from "../ui";
+import { useSalaryYear } from "../hooks/useSalaryYear";
+import { EARNINGS, LABELS, MONTHS, RECOVERIES, type Employee, type MonthRow, type Office } from "../model";
+import { annualTotals, copyForward, fillDa, rowEarnings, rowRecoveries } from "../salary";
+import { computeFor } from "../statement";
+import { rupees, Money, SaveStatus } from "../ui";
+import { EmployeePicker } from "./EmployeePicker";
 
 const COLS = [...EARNINGS, ...RECOVERIES];
 
 export function SalaryScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; daTables: DaTable[]; onPick: (id: string) => void }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
-  const [year, setYear] = useState<SalaryYear | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const [msg, setMsg] = useState({ text: "", error: false });
   const fy = props.office.fy;
+  const { year, status, change } = useSalaryYear(emp, fy);
   const scales = daScales(props.daTables, props.office.state, fy);
   const fyStart = Number(fy.slice(0, 4));
 
-  useEffect(() => {
-    setDirty(false);
-    setMsg({ text: "", error: false });
-    if (!emp) return setYear(null);
-    salaries.get(emp.id, fy).then((s) => setYear(s ?? newSalaryYear(emp.id, fy)));
-  }, [emp?.id, fy]);
-
-  const change = (y: SalaryYear) => { setYear(y); setDirty(true); };
   const setCell = (i: number | "arrears", k: keyof MonthRow, v: number) => {
     if (!year) return;
     if (i === "arrears") return change({ ...year, arrears: { ...year.arrears, [k]: v } });
@@ -33,48 +24,28 @@ export function SalaryScreen(props: { office: Office; employees: Employee[]; emp
 
   const totals = useMemo(() => (year ? annualTotals(year) : null), [year]);
   const preview = useMemo(() => {
-    if (!year || !emp || !totals) return null;
+    if (!year || !emp) return null;
     try {
-      return computeStatement({
-        fy, regime: emp.regime, category: emp.category,
-        salary: toSalaryInput(year, emp.metro),
-        deductions: { sec80C: totals.sec80CFromSalary, sec80CCD1: totals.npsEmployee },
-        tdsFromSalary: totals.tds,
-        incomeRounding: props.office.incomeRounding, taxRounding: props.office.taxRounding,
-      });
+      return computeFor(props.office, emp, year, emp.regime).statement;
     } catch {
       return null;
     }
-  }, [year, emp, totals]);
-
-  async function save() {
-    if (!year) return;
-    await salaries.put(year);
-    setDirty(false);
-    setMsg({ text: "Saved.", error: false });
-  }
+  }, [year, emp, props.office]);
 
   return (
     <>
       <div className="box">
         <div className="row" style={{ marginTop: 0 }}>
           <h1 style={{ margin: 0 }}>Salary FY {fy}</h1>
-          <select style={{ width: 320 }} value={emp?.id ?? ""} onChange={(e) => {
-            if (dirty && !window.confirm("You have unsaved changes. Leave without saving?")) return;
-            props.onPick(e.target.value);
-          }}>
-            <option value="">Choose an employee</option>
-            {props.employees.map((e) => <option key={e.id} value={e.id}>{e.name} {e.designation ? `(${e.designation})` : ""}</option>)}
-          </select>
+          <EmployeePicker employees={props.employees} value={emp?.id ?? null} onPick={props.onPick} />
           {year && <>
-            <button onClick={save} disabled={!dirty}>Save</button>
+            <SaveStatus status={status} />
             <button className="secondary" disabled={!scales.length} title={scales.length ? "" : `No DA table for ${props.office.state} FY ${fy}`}
               onClick={() => change(fillDa(year, scales[emp?.daScale ?? 0]?.rates ?? scales[0]!.rates))}>
               Fill DA ({scales[emp?.daScale ?? 0]?.name ?? "no table"})
             </button>
           </>}
         </div>
-        <Message {...msg} />
         {year && (
           <div className="sheet" style={{ marginTop: 12 }}>
             <table>
@@ -126,8 +97,8 @@ export function SalaryScreen(props: { office: Office; employees: Employee[]; emp
       </div>
       {preview && emp && (
         <div className="box">
-          <h1>Quick tax estimate ({emp.regime === "new" ? "new" : "old"} regime)</h1>
-          <p className="muted">From salary and salary recoveries only. Other income, deductions and 10E relief come in the next step.</p>
+          <h1>Tax estimate ({emp.regime === "new" ? "new" : "old"} regime)</h1>
+          <p className="muted">Includes the deductions and other income from the Statement tab and relief from the Form 10E tab.</p>
           <div className="cards">
             <div className="card">Total salary<b>{rupees(preview.totalSalary)}</b></div>
             <div className="card">Total income<b>{rupees(preview.totalIncome)}</b></div>

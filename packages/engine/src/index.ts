@@ -3,5 +3,5 @@ export { bundledRules, setRulePack, getRulePack, getRegimeRules, listYears, SUPP
 export { roundAmount } from "./rounding.js";
 export { computeTax, slabTax, slabsFor, type TaxBreakdown, type TaxOptions } from "./tax.js";
 export { computeRelief89, type ArrearYear, type Relief89Input, type Relief89Result, type TableARow } from "./relief.js";
-export { computeStatement, hraExemption } from "./statement.js";
+export { computeStatement, hraExemption, type StatementInput, type StatementResult, type SalaryInput, type DeductionsInput, type HousePropertyInput, type OtherIncomeInput } from "./statement.js";
 export type * from "./statement.js";
