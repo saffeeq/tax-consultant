@@ -7,6 +7,7 @@ import { daTables as daStore, employees as empStore, discardLeftoverQuickDb, ent
 import { newEmployee, newOffice as blankOffice, type Employee, type Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
 import { autoBackupNow } from "./backup";
+import { FyPicker } from "./FyPicker";
 import { beforeClose, DOWNLOAD_PAGE, isDesktop, newerDesktopVersion, openExternal } from "./platform";
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
@@ -127,7 +128,7 @@ export function App() {
         <Logo small />
         {quick ? (
           <>
-            {office && <span className="fy-badge" title="Financial year of the open office">FY {office.fy}</span>}
+            {office && <FyPicker office={office} daTables={daTables} onChanged={() => void reload(office.id)} readOnly />}
             <span className="spacer" />
             <span>Quick mode: nothing is saved</span>
             <button onClick={() => void exitQuick()}>Exit quick mode</button>
@@ -139,7 +140,7 @@ export function App() {
             {allOffices.map((o) => <option key={o.id} value={o.id}>{o.name} (FY {o.fy})</option>)}
           </select>
         )}
-        {office && !newOffice && <span className="fy-badge" title="Financial year of the open office">FY {office.fy}</span>}
+        {office && !newOffice && <FyPicker office={office} daTables={daTables} onChanged={() => void reload(office.id)} />}
         <button onClick={() => { setNewOffice(true); setTab("office"); }}>New office</button>
         <span className="spacer" />
         <span>{user?.name}</span>
@@ -203,7 +204,7 @@ export function App() {
           <ReliefScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp} />
         )}
         {tab === "reports" && office && (
-          <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
+          <ReportsScreen key={`${office.id}:${office.fy}`} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
         {tab === "admin" && user?.role === "admin" && <AdminScreen />}
         {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} />}

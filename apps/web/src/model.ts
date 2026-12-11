@@ -34,6 +34,13 @@ export interface Office {
   taxRounding: RoundingMode;
   /** Receipt numbers of the quarterly TDS statements (24Q / Form 138), Q1 to Q4. */
   receiptNos?: string[];
+  /** Receipt numbers for each financial year (receiptNos above is from before offices kept several years). */
+  receiptsByFy?: Record<string, string[]>;
+}
+
+/** Receipt numbers of the quarterly statements for the office's open year. */
+export function receiptsFor(office: Office, fy = office.fy): string[] {
+  return office.receiptsByFy?.[fy] ?? office.receiptNos ?? ["", "", "", ""];
 }
 
 export interface Employee {

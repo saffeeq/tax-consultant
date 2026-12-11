@@ -100,6 +100,13 @@ export const employees = {
 export const salaries = {
   get: async (employeeId: string, fy: string) => (await db()).get("salaries", `${employeeId}:${fy}`),
   put: async (s: SalaryYear) => void (await (await db()).put("salaries", s)),
+  /** Financial years that have salary data for any of these employees. */
+  async yearsFor(ids: string[]) {
+    const d = await db();
+    const years = new Set<string>();
+    for (const id of ids) for (const k of await d.getAllKeysFromIndex("salaries", "byEmployee", id)) years.add(String(k).split(":").pop()!);
+    return [...years].sort();
+  },
   async forEmployees(ids: string[], fy: string) {
     const d = await db();
     return Promise.all(ids.map((id) => d.get("salaries", `${id}:${fy}`)));

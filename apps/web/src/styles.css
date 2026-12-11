@@ -139,3 +139,5 @@ header.top .logo.small { margin-right:4px; }
 .office-item.on, .side-item.on { background:var(--brand); border-color:var(--brand); color:#fff; }
 .office-item.on span, .side-item.on span { color:#ccfbf1; }
 @media (max-width: 800px) { .office-layout, .split-layout { grid-template-columns:1fr; } .side-items { max-height:none; } }
+select.fy-badge { border:0; width:auto; cursor:pointer; appearance:auto; }
+header.top select.fy-badge { width:auto; min-width:0; padding:5px 10px; }

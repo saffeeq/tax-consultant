@@ -70,6 +70,7 @@ export function importTdsConsultant(wb: Workbook): ImportResult {
 
   const employees: Employee[] = [];
   const salaries: SalaryYear[] = [];
+  const seenPan = new Map<string, string>();
   for (let r = FIRST_EMPLOYEE_ROW; r < rows.length; r++) {
     const name = str(cell(r, "A"));
     if (!name) break;
@@ -80,6 +81,13 @@ export function importTdsConsultant(wb: Workbook): ImportResult {
       residence: /rent/i.test(str(cell(r, "G"))) ? "rented" : "owned", metro: /^metro/i.test(str(cell(r, "H"))),
       pen: str(cell(r, "I")), regime: /old/i.test(str(cell(r, "J"))) ? "old" : "new",
     };
+    // PAN identifies an employee: a second row with the same PAN is left out.
+    if (emp.pan && seenPan.has(emp.pan)) {
+      warnings.push(`${name}: PAN ${emp.pan} is already used by ${seenPan.get(emp.pan)}, so this row was not imported.`);
+      continue;
+    }
+    if (emp.pan) seenPan.set(emp.pan, name);
+    else warnings.push(`${name}: no PAN in the Excel file; add it in the Employees tab.`);
     employees.push(emp);
 
     const rec: RecoveryKey[] = [

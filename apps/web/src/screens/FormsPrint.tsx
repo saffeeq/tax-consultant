@@ -1,5 +1,5 @@
 import { amt, yearLabel } from "../format";
-import type { Office } from "../model";
+import { receiptsFor, type Office } from "../model";
 import { period, type EmployeeReport } from "../reports";
 import { rupeesInWords } from "../words";
 
@@ -67,7 +67,7 @@ export function Form16Print({ office, r }: { office: Office; r: EmployeeReport }
           <thead><tr><th>Quarter</th><th>Receipt number of the quarterly statement</th><th className="num">Amount paid/credited</th><th className="num">Tax deducted</th><th className="num">Tax deposited/remitted</th></tr></thead>
           <tbody>
             {r.quarters.map((q, i) => (
-              <tr key={i}><td>Q{i + 1}</td><td>{office.receiptNos?.[i] ?? ""}</td><td className="num">{amt(q.paid)}</td><td className="num">{amt(q.tds)}</td><td className="num">{amt(q.tds)}</td></tr>
+              <tr key={i}><td>Q{i + 1}</td><td>{receiptsFor(office)[i] ?? ""}</td><td className="num">{amt(q.paid)}</td><td className="num">{amt(q.tds)}</td><td className="num">{amt(q.tds)}</td></tr>
             ))}
             <tr className="b"><td>Total</td><td></td><td className="num">{amt(totalPaid)}</td><td className="num">{amt(totalTds)}</td><td className="num">{amt(totalTds)}</td></tr>
           </tbody>
