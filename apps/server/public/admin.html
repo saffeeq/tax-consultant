@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tax Consultant: admin</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>Tax Consultant admin</header>
+<main class="wide">
+  <p id="msg" class="msg"></p>
+  <section id="page" class="hidden">
+    <h1>Users</h1>
+    <div class="cards">
+      <div class="card"><b id="total">-</b>Total users</div>
+      <div class="card"><b id="new7">-</b>New in last 7 days</div>
+      <div class="card"><b id="active30">-</b>Active in last 30 days</div>
+      <div class="card"><b id="web">-</b>Web</div>
+      <div class="card"><b id="desktop">-</b>Desktop</div>
+      <div class="card"><b id="android">-</b>Android</div>
+    </div>
+    <h1>By state</h1>
+    <table><thead><tr><th>State</th><th>Users</th></tr></thead><tbody id="states"></tbody></table>
+
+    <h1 style="margin-top:28px">Find a user</h1>
+    <input id="search" placeholder="Name, email or office">
+    <table><thead><tr><th>Name</th><th>Email</th><th>Office</th><th>State</th><th>Apps</th><th>Last seen</th><th></th></tr></thead><tbody id="users"></tbody></table>
+    <p id="count" class="muted"></p>
+
+    <h1 style="margin-top:28px">Publish tax rules</h1>
+    <p class="muted">Choose a rule pack JSON file (packages/engine/rules/tax-rules.json with a new rulesVersion). All apps download it on their next sign-in.</p>
+    <input id="pack" type="file" accept="application/json">
+    <button id="publish">Publish rule pack</button>
+    <table><thead><tr><th>Version</th><th>Published</th></tr></thead><tbody id="packs"></tbody></table>
+  </section>
+</main>
+<script type="module">
+import { api, session, show } from "/api.js";
+const msg = document.getElementById("msg");
+const token = session.token;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const date = (d) => (d ? new Date(d).toLocaleDateString("en-IN") : "-");
+async function load() {
+  const s = await api("/admin/stats", { token });
+  $("total").textContent = s.totalUsers; $("new7").textContent = s.newLast7Days; $("active30").textContent = s.activeLast30Days;
+  $("web").textContent = s.byApp.web; $("desktop").textContent = s.byApp.desktop; $("android").textContent = s.byApp.android;
+  $("states").innerHTML = s.byState.map((r) => `<tr><td>${esc(r.state)}</td><td>${r.users}</td></tr>`).join("");
+  await users();
+  const p = await api("/admin/rules", { token });
+  $("packs").innerHTML = p.packs.map((r) => `<tr><td>${esc(r.rulesVersion)}</td><td>${date(r.publishedAt)}</td></tr>`).join("") || `<tr><td colspan="2" class="muted">None yet</td></tr>`;
+  $("page").classList.remove("hidden");
+}
+async function users() {
+  const r = await api(`/admin/users?search=${encodeURIComponent($("search").value)}`, { token });
+  $("users").innerHTML = r.users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.office)}</td><td>${esc(u.state)}</td><td>${esc(u.apps.join(", "))}</td><td>${date(u.lastSeenAt)}</td>
+    <td><button class="link" data-id="${u.id}" data-disabled="${u.disabled}">${u.disabled ? "Enable" : "Disable"}</button></td></tr>`).join("");
+  $("count").textContent = `${r.total} matching users`;
+}
+$("users").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-id]");
+  if (!b) return;
+  try { await api(`/admin/users/${b.dataset.id}/disabled`, { method: "POST", token, body: { disabled: b.dataset.disabled !== "true" } }); await users(); }
+  catch (err) { show(msg, err.message, true); }
+});
+let t; $("search").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => users().catch((e) => show(msg, e.message, true)), 300); });
+$("publish").addEventListener("click", async () => {
+  const f = $("pack").files[0];
+  if (!f) return show(msg, "Choose a rule pack file first.", true);
+  try {
+    const r = await api("/admin/rules", { method: "POST", token, body: JSON.parse(await f.text()) });
+    show(msg, `Published rule pack ${r.rulesVersion}.`); await load();
+  } catch (err) { show(msg, err.message, true); }
+});
+if (!token) show(msg, "Please sign in first on the main page.", true);
+else load().catch((e) => show(msg, e.message, true));
+</script>
+</body>
+</html>

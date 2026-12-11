@@ -10,6 +10,7 @@ Android apps.
 | Package | What it is |
 | --- | --- |
 | `packages/engine` | The calculation engine: tax for any year FY 2000-01 to 2026-27, annual statement, 10E relief |
+| `apps/server` | Login, email password reset, user count, rule pack publishing (Node.js + MySQL). Stores no tax data. See `apps/server/DEPLOY.md` |
 
 ## Tax rules
 

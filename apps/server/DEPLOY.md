@@ -1,0 +1,66 @@
+# Putting the server on cPanel hosting
+
+The server needs Node.js 18 or newer and one MySQL (or MariaDB) database. It serves the sign-in pages
+and the API at the same address, for example `https://tax.keralaservice.org`.
+
+## 1. Subdomain
+
+cPanel → **Domains** (or **Subdomains**) → create `tax.keralaservice.org`. Turn on SSL for it
+(cPanel → **SSL/TLS Status** → Run AutoSSL) so the address works with `https://`.
+
+## 2. Database
+
+1. cPanel → **MySQL Databases**: create a database (for example `cpuser_taxc`) and a user with a strong
+   password, then add the user to the database with **All Privileges**.
+2. cPanel → **phpMyAdmin**: open the new database → **Import** → choose `sql/schema.sql` → Go.
+   You should see five tables: users, password_resets, app_usage, rule_packs, app_versions.
+
+## 3. Email for password resets
+
+cPanel → **Email Accounts**: create `tax@keralaservice.org`. Under **Connect Devices** note the
+outgoing (SMTP) server, port (usually 465 with SSL) and use the mailbox password.
+
+## 4. Build the upload folder
+
+On a computer with Node.js and pnpm, in the repository:
+
+```sh
+pnpm install
+pnpm --filter @tax-consultant/server package
+```
+
+This creates `apps/server/deploy/`. Zip its contents.
+
+## 5. Create the Node.js app
+
+1. cPanel → **File Manager**: make a folder outside `public_html`, for example `tax-server`, upload the
+   zip there and extract it.
+2. cPanel → **Setup Node.js App** → **Create Application**:
+   - Node.js version: 18 or newer
+   - Application mode: Production
+   - Application root: `tax-server`
+   - Application URL: `tax.keralaservice.org`
+   - Application startup file: `app.cjs`
+3. Add the environment variables from `.env.example` with real values. `JWT_SECRET` must be a long random
+   string; keep it secret and do not change it later, or everyone is signed out.
+   `ADMIN_EMAILS` is the email you will sign up with to get the admin page.
+4. Click **Run NPM Install**, then **Restart**.
+
+## 6. Check it
+
+- `https://tax.keralaservice.org/api/health` shows `{"ok":true}`.
+- `https://tax.keralaservice.org/` shows the sign-in page. Create your account with the admin email.
+- `https://tax.keralaservice.org/admin.html` shows the user count.
+- Use **Forgot password?** and check that the email arrives.
+- On the admin page, publish `packages/engine/rules/tax-rules.json`; then
+  `https://tax.keralaservice.org/api/rules/latest` returns it.
+
+## Updating later
+
+Run step 4 again, upload and replace `dist/` and `public/`, then **Restart** the app in Setup Node.js App.
+The database keeps all accounts.
+
+## What the server stores
+
+Name, email, password hash, office, state, which apps each user signed in from and when, published rule
+packs and app versions. It never receives salary, PAN or tax data.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tax Consultant: new password</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>Tax Consultant</header>
+<main>
+  <form id="reset">
+    <h1>Set a new password</h1>
+    <label>New password (at least 8 characters)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <label>Type it again<input name="again" type="password" minlength="8" required autocomplete="new-password"></label>
+    <button type="submit">Save password</button>
+  </form>
+  <p id="msg" class="msg"></p>
+  <p class="muted">This works for the web, desktop and Android apps. <a href="/">Back to sign in</a></p>
+</main>
+<script type="module">
+import { api, show } from "/api.js";
+const msg = document.getElementById("msg");
+const token = new URLSearchParams(location.search).get("token");
+if (!token) show(msg, "This link is incomplete. Open the link from your email again.", true);
+document.getElementById("reset").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const { password, again } = Object.fromEntries(new FormData(e.target));
+  if (password !== again) return show(msg, "The two passwords do not match.", true);
+  try {
+    await api("/auth/reset", { method: "POST", body: { token, password } });
+    e.target.classList.add("hidden");
+    show(msg, "Password changed. You can now sign in with the new password in any Tax Consultant app.");
+  } catch (err) { show(msg, err.message, true); }
+});
+</script>
+</body>
+</html>
