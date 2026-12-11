@@ -79,17 +79,21 @@ export function Login({ onSignedIn, onQuick }: { onSignedIn: (u: SessionUser) =>
   );
 }
 
-/** The title: TAX on black letter tiles, then CONSULTANT with "Unlimited" in script below it, as wide as CONSULTANT. Together they are as tall as the tiles. */
+/** The title: TAX on black letter tiles, then CONSULTANT with UNLIMITED in small grey capitals below it, spaced out to the same width. Together they are as tall as the tiles. */
 export function Logo({ small }: { small?: boolean }) {
   const top = useRef<HTMLSpanElement>(null);
   const low = useRef<HTMLSpanElement>(null);
-  // Stretch "Unlimited" sideways to the width of CONSULTANT (after the fonts have loaded).
+  // Space the letters of UNLIMITED out to the width of CONSULTANT (after the fonts have loaded).
   useLayoutEffect(() => {
     const fit = () => {
       if (!top.current || !low.current) return;
-      low.current.style.transform = "none";
-      const ratio = top.current.offsetWidth / Math.max(1, low.current.offsetWidth);
-      low.current.style.transform = `scaleX(${ratio})`;
+      const el = low.current;
+      el.style.letterSpacing = "0px";
+      const n = (el.textContent ?? "").length;
+      // Letter spacing is added after every letter, the last one too: share the gap over n - 1 and pull the last one back.
+      const gap = Math.max(0, (top.current.offsetWidth - el.offsetWidth) / Math.max(1, n - 1));
+      el.style.letterSpacing = `${gap}px`;
+      el.style.marginRight = `${-gap}px`;
     };
     fit();
     void document.fonts?.ready.then(fit);
@@ -101,7 +105,7 @@ export function Logo({ small }: { small?: boolean }) {
       <span className="tiles">{["T", "A", "X"].map((c) => <span key={c} className="tile">{c}</span>)}</span>
       <span className="words">
         <span className="consultant" ref={top}>CONSULTANT</span>
-        <span className="unlimited" ref={low}>Unlimited</span>
+        <span className="unlimited" ref={low}>UNLIMITED</span>
       </span>
     </div>
   );

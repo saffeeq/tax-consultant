@@ -20,9 +20,11 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
   async function save() {
     if (!edit) return;
     if (!edit.name.trim()) return setMsg({ text: "Enter the employee's name.", error: true });
-    if (edit.pan && !PAN_RE.test(edit.pan)) return setMsg({ text: "PAN should look like ABCDE1234F.", error: true });
-    const dup = list.find((x) => x.pan && x.pan === edit.pan && x.id !== edit.id);
-    if (dup) return setMsg({ text: `PAN ${edit.pan} is already used by ${dup.name}.`, error: true });
+    // PAN identifies an employee: it is required and may be used only once in an office.
+    if (!edit.pan) return setMsg({ text: "Enter the PAN. Each employee is identified by PAN.", error: true });
+    if (!PAN_RE.test(edit.pan)) return setMsg({ text: "PAN should look like ABCDE1234F.", error: true });
+    const dup = list.find((x) => x.pan === edit.pan && x.id !== edit.id);
+    if (dup) return setMsg({ text: `PAN ${edit.pan} is already used by ${dup.name}. One PAN can belong to only one employee.`, error: true });
     await employees.put({ ...edit, name: edit.name.trim().toUpperCase() });
     setEdit(null);
     setMsg({ text: "Saved.", error: false });
@@ -40,7 +42,34 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
   const shown = list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.pan.toLowerCase().includes(q) || e.designation.toLowerCase().includes(q));
 
   return (
-    <>
+    <div className="split-layout">
+      <div className="box side-list">
+        <div className="side-list-head">
+          <h1>Employees ({list.length})</h1>
+          <button className="secondary" onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>+ Add</button>
+        </div>
+        <input placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="side-items">
+          {edit && !list.some((x) => x.id === edit.id) && (
+            <div className="side-item on"><b>New employee</b><span>Fill in the details and save</span></div>
+          )}
+          {shown.map((e) => (
+            <button key={e.id} className={`side-item${edit?.id === e.id ? " on" : ""}`} onClick={() => { setMsg({ text: "", error: false }); setEdit(e); }}>
+              <b>{e.name}</b>
+              <span>{[e.pan || "No PAN", e.designation].filter(Boolean).join(" · ")}</span>
+            </button>
+          ))}
+          {!shown.length && <p className="muted">{list.length ? "No match." : "No employees yet. Click + Add."}</p>}
+        </div>
+      </div>
+      <div>
+      {!edit && (
+        <div className="box">
+          <h1>Employee details</h1>
+          <p className="muted">Choose an employee on the left to see and change their details, or click + Add.</p>
+          <Message {...msg} />
+        </div>
+      )}
       {edit && (
         <div className="box">
           <h1>{list.some((x) => x.id === edit.id) ? "Edit employee" : "Add employee"}</h1>
@@ -72,33 +101,14 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
           <div className="row">
             <button onClick={save}>Save employee</button>
             <button className="secondary" onClick={() => setEdit(null)}>Cancel</button>
+            {list.some((x) => x.id === edit.id) && <button className="secondary" onClick={() => props.onOpenSalary(edit)}>Salary</button>}
             {list.some((x) => x.id === edit.id) && <button className="danger" onClick={() => remove(edit)}>Delete</button>}
           </div>
+          <Message {...msg} />
         </div>
       )}
-      <div className="box">
-        <div className="row" style={{ marginTop: 0 }}>
-          <h1 style={{ margin: 0, flex: 1 }}>Employees ({list.length})</h1>
-          <input style={{ width: 240 }} placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>Add employee</button>
-        </div>
-        <Message {...msg} />
-        <table style={{ marginTop: 12 }}>
-          <thead>
-            <tr><th>Name</th><th>Designation</th><th>PAN</th><th>PEN</th><th>Regime</th><th></th></tr>
-          </thead>
-          <tbody>
-            {shown.map((e) => (
-              <tr key={e.id} className="pick" onClick={() => setEdit(e)}>
-                <td>{e.name}</td><td>{e.designation}</td><td>{e.pan}</td><td>{e.pen}</td><td>{e.regime === "new" ? "New" : "Old"}</td>
-                <td><button className="link" onClick={(ev) => { ev.stopPropagation(); props.onOpenSalary(e); }}>Salary</button></td>
-              </tr>
-            ))}
-            {!shown.length && <tr><td colSpan={6} className="muted">No employees yet. Click Add employee.</td></tr>}
-          </tbody>
-        </table>
       </div>
-    </>
+    </div>
   );
 }
 
