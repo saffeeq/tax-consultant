@@ -7,6 +7,7 @@ import { PAN_RE, type Employee, type Office, type YearExtras } from "../model";
 import { computeBoth } from "../statement";
 import { Message, Money, SaveStatus, Text } from "../ui";
 import { EmployeePicker } from "./EmployeePicker";
+import { ArrearSummary } from "./ArrearSplit";
 import { StatementPrint, StatementTable } from "./StatementView";
 
 export function StatementScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; onPick: (id: string) => void; onEmployeeChanged: () => void }) {
@@ -56,6 +57,9 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
         </div>
         <Message text={error} error />
         <p className="muted">Salary, GPF, LIC, SLI, GIS, GPAIS (80C), NPS, Medisep (80D) and TDS come from the Salary tab. Enter the rest here.{!isOld && " In the new regime most deductions are not allowed; they are kept for comparison."}</p>
+
+        <h2>Salary from the Salary tab</h2>
+        <ArrearSummary year={year} />
 
         <h2>Salary items</h2>
         <div className="grid2">

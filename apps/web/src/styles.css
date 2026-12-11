@@ -1,4 +1,4 @@
-:root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --brand:#0f766e; --brand-soft:#ccfbf1; --bg:#f8fafc; --err:#b91c1c; }
+:root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --brand:#15803d; --brand-soft:#dcfce7; --bg:#f8fafc; --err:#b91c1c; }
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Malayalam", sans-serif; color:var(--ink); background:var(--bg); font-size:14px; }
 header.top { background:var(--brand); color:#fff; padding:10px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
@@ -94,32 +94,32 @@ kbd { border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:4px; padd
 .sheet.sal table { min-width:1450px; font-variant-numeric:tabular-nums; }
 .sheet.sal th { position:relative; padding:6px 4px; vertical-align:top; border-right:1px solid #eef2f7; white-space:nowrap; }
 .sheet.sal tr.grp th { text-align:center; font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:4px; }
-.sheet.sal th.g-earn { background:#ccfbf1; color:#115e59; }
+.sheet.sal th.g-earn { background:#dcfce7; color:#166534; }
 .sheet.sal th.g-rec { background:#fef3c7; color:#92400e; }
-.sheet.sal th.h-earn { background:#f0fdfa; }
+.sheet.sal th.h-earn { background:#f0fdf4; }
 .sheet.sal th.h-rec { background:#fffbeb; }
 .sheet.sal th.tot, .sheet.sal td.tot { background:#f8fafc; font-weight:600; color:#334155; }
 .sheet.sal .ch { display:flex; justify-content:flex-end; align-items:center; gap:4px; }
-.sheet.sal button.fill { background:#fff; color:var(--brand); border:1px solid #99f6e4; border-radius:4px; width:20px; height:20px; padding:0; font-size:12px; line-height:1; }
+.sheet.sal button.fill { background:#fff; color:var(--brand); border:1px solid #86efac; border-radius:4px; width:20px; height:20px; padding:0; font-size:12px; line-height:1; }
 .sheet.sal button.fill:hover { background:var(--brand); color:#fff; }
-.sheet.sal select.hsel { margin-top:4px; padding:2px 4px; font-size:11px; width:120px; border-color:#99f6e4; }
+.sheet.sal select.hsel { margin-top:4px; padding:2px 4px; font-size:11px; width:120px; border-color:#86efac; }
 .sheet.sal td { padding:1px 2px; border-right:1px solid #f1f5f9; }
 .sheet.sal tbody tr:nth-child(even) td { background:#fcfdfe; }
-.sheet.sal tbody tr:hover td { background:#f0fdfa; }
-.sheet.sal tbody tr:focus-within td { background:#e6fffa; }
+.sheet.sal tbody tr:hover td { background:#f0fdf4; }
+.sheet.sal tbody tr:focus-within td { background:#ecfdf5; }
 .sheet.sal .stick { position:sticky; left:0; z-index:1; background:#fff; }
 .sheet.sal th.stick { background:#f3f4f6; z-index:2; }
 .sheet.sal td.mon { font-weight:600; color:#334155; white-space:nowrap; padding:0 10px; }
 .sheet.sal .cell { position:relative; }
 .sheet.sal .cell input { width:100%; min-width:70px; padding:6px 5px; border:1px solid transparent; border-radius:4px; background:transparent; text-align:right; }
 .sheet.sal .cell input:hover { border-color:#e2e8f0; background:#fff; }
-.sheet.sal .cell input:focus { border-color:var(--brand); background:#fff; outline:2px solid #99f6e4; outline-offset:0; }
+.sheet.sal .cell input:focus { border-color:var(--brand); background:#fff; outline:2px solid #86efac; outline-offset:0; }
 .sheet.sal .cell.has-badge input { padding-top:14px; padding-bottom:2px; }
 .sheet.sal .badge { position:absolute; top:1px; left:4px; font-size:9.5px; font-weight:600; pointer-events:none; color:#64748b; }
 .sheet.sal .b-pct .badge { color:#1d4ed8; }
 .sheet.sal .b-amt .badge { color:#c2410c; }
 .sheet.sal tr.arr-row td { background:#fff7ed !important; color:#9a3412; padding:6px 7px; }
-.sheet.sal tr.total td { background:var(--brand-soft) !important; color:#134e4a; font-weight:700; padding:8px 7px; text-align:right; }
+.sheet.sal tr.total td { background:var(--brand-soft) !important; color:#14532d; font-weight:700; padding:8px 7px; text-align:right; }
 .sheet.sal td.num { text-align:right; padding-right:7px; }
 .sheet.sal button.icon { background:none; color:var(--brand); padding:2px 6px; font-size:16px; }
 .sheet.sal button.icon:hover { background:var(--brand-soft); }
@@ -127,7 +127,7 @@ kbd { border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:4px; padd
 .sheet.sal input.lbl { min-width:160px; padding:6px; border-color:#e2e8f0; text-align:left; }
 .regimes { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
 .regime { border:1px solid var(--line); border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
-.regime.on { border:2px solid var(--brand); background:#f0fdfa; }
+.regime.on { border:2px solid var(--brand); background:#f0fdf4; }
 .regime .rh { display:flex; align-items:center; gap:8px; font-size:16px; }
 .regime .tick { margin-left:auto; color:var(--brand); font-weight:600; font-size:13px; }
 .regime .save { background:#dcfce7; color:#166534; border-radius:999px; padding:2px 8px; font-size:12px; font-weight:600; }
@@ -136,3 +136,14 @@ kbd { border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:4px; padd
 .page:has(.sal-box) { max-width:1640px; }
 .sheet.sal table { min-width:1300px; }
 .sheet.sal .cell input { min-width:62px; }
+
+option:checked { background:var(--brand-soft); color:#14532d; }
+.sal-sum { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+.sal-sum > div { border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; background:#f8fafc; }
+.sal-sum span { font-size:12.5px; color:var(--muted); }
+.sal-sum b { font-size:17px; }
+button.link.big { font-size:17px; font-weight:700; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+button.link.big small { font-size:12px; font-weight:500; }
+.modal-back { position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex; align-items:flex-start; justify-content:center; padding:60px 20px; z-index:50; }
+.modal { background:#fff; border-radius:12px; padding:20px; width:min(1400px,100%); max-height:85vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+@media print { .modal-back { display:none; } }
