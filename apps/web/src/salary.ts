@@ -1,5 +1,5 @@
 import type { SalaryInput } from "@tax-consultant/engine";
-import { EARNINGS, RECOVERIES, RECOVERIES_80C, type MonthRow, type RecoveryKey, type SalaryYear } from "./model";
+import { EARNINGS, emptyRow, MONTHS, RECOVERIES, RECOVERIES_80C, type ArrearItem, type CellMode, type EarningKey, type MonthRow, type RecoveryKey, type SalaryYear } from "./model";
 
 export const rowEarnings = (r: MonthRow) => EARNINGS.reduce((s, k) => s + (r[k] || 0), 0);
 export const rowRecoveries = (r: MonthRow) => RECOVERIES.reduce((s, k) => s + (r[k] || 0), 0);
@@ -34,7 +34,7 @@ export interface AnnualTotals {
 
 export function annualTotals(year: SalaryYear): AnnualTotals {
   const rows = [...year.months, year.arrears];
-  const sum = (k: keyof MonthRow) => rows.reduce((s, r) => s + (r[k] || 0), 0);
+  const sum = (k: EarningKey | RecoveryKey) => rows.reduce((s, r) => s + (r[k] || 0), 0);
   const earnings = Object.fromEntries(EARNINGS.map((k) => [k, sum(k)]));
   const recoveries = Object.fromEntries(RECOVERIES.map((k) => [k, sum(k)])) as Record<RecoveryKey, number>;
   const grossSalary = EARNINGS.reduce((s, k) => s + (earnings[k] ?? 0), 0) + year.deferred - year.refundOfExcess;
@@ -61,5 +61,105 @@ export function toSalaryInput(year: SalaryYear, metro: boolean): SalaryInput {
     metro,
     leaveSurrender: year.leaveSurrender,
     bonusFestivalAllowance: year.festivalAllowance,
+  };
+}
+
+// ---- Entry grid helpers: automatic DA and HRA, fill down, arrear lines, clear ----
+
+export interface RateContext {
+  /** DA rate for each month (March to February) from the header's scale, or null for none. */
+  daRates: number[] | null;
+  /** HRA rate from the header, 0 for none. */
+  hraRate: number;
+}
+
+export const modeOf = (r: MonthRow, k: "da" | "hra"): CellMode =>
+  (k === "da" ? r.daMode : r.hraMode) ?? (r[k] ? "amt" : "auto");
+
+/** Work out DA and HRA of one month from its basic pay, keeping amounts typed by hand. */
+export function recalcRow(r: MonthRow, month: number | null, ctx: RateContext): MonthRow {
+  const out = { ...r };
+  const dm = modeOf(r, "da");
+  if (dm === "auto") {
+    const rate = month === null ? 0 : ctx.daRates?.[month] ?? 0;
+    out.daRate = rate;
+    out.da = Math.round(r.basic * rate);
+    out.daMode = "auto";
+  } else if (dm === "pct") out.da = Math.round(r.basic * r.daRate);
+  const hm = modeOf(r, "hra");
+  if (hm === "auto") {
+    const rate = month === null ? 0 : ctx.hraRate;
+    out.hraRate = rate;
+    out.hra = Math.round(r.basic * rate);
+    out.hraMode = "auto";
+  } else if (hm === "pct") out.hra = Math.round(r.basic * (r.hraRate ?? 0));
+  return out;
+}
+
+/**
+ * What the user typed in a cell. For DA and HRA, "38%" means a percentage of basic pay,
+ * an empty cell goes back to the header's rate, and a number is an amount typed by hand.
+ */
+export function applyTyped(r: MonthRow, k: keyof MonthRow, text: string): MonthRow {
+  const t = text.trim();
+  const num = (x: string) => {
+    const v = Number(x.replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(v) ? v : 0;
+  };
+  if (k === "da" || k === "hra") {
+    const rateKey = k === "da" ? "daRate" : "hraRate";
+    const modeKey = k === "da" ? "daMode" : "hraMode";
+    if (!t) return { ...r, [modeKey]: "auto" };
+    if (t.endsWith("%")) return { ...r, [modeKey]: "pct", [rateKey]: num(t) / 100 };
+    return { ...r, [modeKey]: "amt", [k]: num(t) };
+  }
+  return { ...r, [k]: num(t) };
+}
+
+/** Recalculate every month (after a header rate change, every DA / HRA cell goes back to the header rate). */
+export function recalcYear(year: SalaryYear, ctx: RateContext, reset?: "da" | "hra"): SalaryYear {
+  const months = year.months.map((m, i) => {
+    const r = reset === "da" ? { ...m, daMode: "auto" as const } : reset === "hra" ? { ...m, hraMode: "auto" as const } : m;
+    return recalcRow(r, i, ctx);
+  });
+  return { ...year, months };
+}
+
+/** Copy one column from a month to all later months (DA and HRA copy their percentage or typed amount). */
+export function fillDown(year: SalaryYear, k: keyof MonthRow, from: number, ctx: RateContext): SalaryYear {
+  const src = year.months[from];
+  if (!src) return year;
+  const months = year.months.map((m, i) => {
+    if (i <= from) return m;
+    let r: MonthRow;
+    if (k === "da") r = { ...m, da: src.da, daMode: modeOf(src, "da"), daRate: src.daRate };
+    else if (k === "hra") r = { ...m, hra: src.hra, hraMode: modeOf(src, "hra"), hraRate: src.hraRate };
+    else r = { ...m, [k]: src[k] };
+    return recalcRow(r, i, ctx);
+  });
+  return { ...year, months };
+}
+
+/** Arrear lines as entered; older data shows its single arrears row as one line. */
+export function arrearItemsOf(year: SalaryYear): ArrearItem[] {
+  if (year.arrearItems) return year.arrearItems;
+  return rowEarnings(year.arrears) || rowRecoveries(year.arrears) ? [{ label: "Arrears", row: year.arrears }] : [];
+}
+
+/** Set the arrear lines and the arrears row (their total) that the statement uses. */
+export function withArrearItems(year: SalaryYear, items: ArrearItem[]): SalaryYear {
+  const arrears = emptyRow();
+  for (const it of items) for (const k of [...EARNINGS, ...RECOVERIES]) arrears[k] += it.row[k] || 0;
+  return { ...year, arrearItems: items, arrears };
+}
+
+/** Clear the salary entered for the year (months, arrears, lump sums); statement deductions and 10E stay. */
+export function clearSalary(year: SalaryYear): SalaryYear {
+  return {
+    ...year,
+    months: MONTHS.map(emptyRow),
+    arrears: emptyRow(),
+    arrearItems: [],
+    deferred: 0, festivalAllowance: 0, leaveSurrender: 0, refundOfExcess: 0, rentPaid: 0,
   };
 }

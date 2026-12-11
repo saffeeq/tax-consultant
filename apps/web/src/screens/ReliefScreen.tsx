@@ -71,7 +71,7 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
                     const f = e.target.value;
                     setRow(i, { fy: f, regime: regimesFor(f).includes(r.regime) ? r.regime : defaultRegime(f) });
                   }}>
-                    {yearOptions.filter((y) => y === r.fy || !used.has(y)).map((y) => <option key={y} value={y}>{y}</option>)}
+                    {[...yearOptions].reverse().filter((y) => y === r.fy || !used.has(y)).map((y) => <option key={y} value={y}>{y}</option>)}
                   </select>
                 </td>
                 <td>

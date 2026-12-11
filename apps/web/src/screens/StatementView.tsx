@@ -1,6 +1,7 @@
 import type { StatementResult } from "@tax-consultant/engine";
 import { amt, yearLabel } from "../format";
-import type { Employee, Office } from "../model";
+import { EARNINGS, LABELS, MONTHS, RECOVERIES, withDefaults, type Employee, type MonthRow, type Office, type SalaryYear } from "../model";
+import { rowEarnings } from "../salary";
 
 const DED_LABELS: [keyof StatementResult["deductions"], string][] = [
   ["sec80C", "80C (GPF, LIC, SLI, GIS, PLI, tuition fees, housing loan principal, PPF)"],
@@ -72,9 +73,10 @@ export function StatementTable({ s }: { s: StatementResult }) {
 }
 
 /** The printed statement, with office and employee details and signatures. */
-export function StatementPrint({ office, emp, s, regime }: { office: Office; emp: Employee; s: StatementResult; regime: "old" | "new" }) {
+export function StatementPrint({ office, emp, s, regime, year }: { office: Office; emp: Employee; s: StatementResult; regime: "old" | "new"; year?: SalaryYear }) {
   return (
-    <div className="print-page">
+    <>
+    <div className="print-page stp">
       <h2 className="c">STATEMENT OF INCOME TAX</h2>
       <p className="c">{yearLabel(office.fy)} &middot; {regime === "new" ? `New tax regime (section ${office.fy >= "2026-27" ? "202" : "115BAC"})` : "Old tax regime"}</p>
       <table className="info">
@@ -89,6 +91,82 @@ export function StatementPrint({ office, emp, s, regime }: { office: Office; emp
         <div>Place:<br />Date:</div>
         <div className="r">Signature of the employee<br />{emp.name}</div>
       </div>
+    </div>
+    {year && <SalaryDrawnPrint office={office} emp={emp} year={year} />}
+    </>
+  );
+}
+
+const DED = RECOVERIES.filter((k) => k !== "tds");
+const dedTotal = (r: MonthRow) => DED.reduce((t, k) => t + (r[k] || 0), 0);
+const cell = (n: number) => (n ? amt(n) : "");
+
+/** Page 2 of the statement: particulars of salary drawn, month by month, as in the Excel tool. */
+export function SalaryDrawnPrint({ office, emp, year: y0 }: { office: Office; emp: Employee; year: SalaryYear }) {
+  const y = withDefaults(y0);
+  const start = Number(office.fy.slice(0, 4));
+  const mon = (i: number) => `${MONTHS[i]}-${String(i < 10 ? start : start + 1).slice(2)}`;
+  const rows = [...y.months, y.arrears];
+  const sum = (k: keyof MonthRow) => rows.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+  const lump = [
+    ["Deferred salary", y.deferred],
+    ["Bonus / Festival allowance", y.festivalAllowance],
+    ["Earned leave surrender", y.leaveSurrender],
+    ["Refund of excess drawn, if any", -y.refundOfExcess],
+  ] as const;
+  const earnTotal = rows.reduce((t, r) => t + rowEarnings(r), 0) + lump.reduce((t, [, v]) => t + v, 0);
+  const span = EARNINGS.length + 1;
+  return (
+    <div className="print-page stp sd">
+      <table className="sd-head">
+        <tbody>
+          <tr><td>Name: <b>{emp.name}</b></td><td>Designation: <b>{emp.designation}</b></td><td>PAN: <b>{emp.pan}</b></td><td>FY {office.fy}</td></tr>
+        </tbody>
+      </table>
+      <table className="sd-tab">
+        <colgroup>
+          <col style={{ width: "6%" }} />
+          {EARNINGS.map((k) => <col key={k} style={{ width: { basic: "7.2%", da: "7.2%", hra: "6%", cca: "4.5%", ca: "4.2%", other: "4.5%" }[k] }} />)}
+          <col style={{ width: "8%" }} />
+          {DED.map((k) => <col key={k} style={{ width: "5.8%" }} />)}
+          <col style={{ width: "6%" }} />
+        </colgroup>
+        <thead>
+          <tr><th colSpan={1 + span + DED.length + 1} className="sd-title">PARTICULARS OF SALARY DRAWN</th></tr>
+          <tr><th rowSpan={2}>Month</th><th colSpan={span}>Earnings</th><th colSpan={DED.length + 1}>Deductions</th></tr>
+          <tr>
+            {EARNINGS.map((k) => <th key={k}>{LABELS[k]}</th>)}<th>Total</th>
+            {DED.map((k) => <th key={k}>{LABELS[k]}</th>)}<th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              <td className="m">{i < 12 ? mon(i) : "Arrear"}</td>
+              {EARNINGS.map((k) => <td key={k}>{cell(r[k])}</td>)}<td className="t">{cell(rowEarnings(r))}</td>
+              {DED.map((k) => <td key={k}>{cell(r[k])}</td>)}<td className="t">{cell(dedTotal(r))}</td>
+            </tr>
+          ))}
+          {lump.map(([label, v]) => (
+            <tr key={label}>
+              <td colSpan={span} className="l">{label}</td><td className="t">{cell(v)}</td>
+              <td colSpan={DED.length + 1}></td>
+            </tr>
+          ))}
+          <tr className="tot">
+            <td className="m">Total</td>
+            {EARNINGS.map((k) => <td key={k}>{cell(sum(k))}</td>)}<td>{cell(earnTotal)}</td>
+            {DED.map((k) => <td key={k}>{cell(sum(k))}</td>)}<td>{cell(rows.reduce((t, r) => t + dedTotal(r), 0))}</td>
+          </tr>
+        </tbody>
+      </table>
+      <table className="sd-tds">
+        <colgroup><col style={{ width: "10%" }} />{rows.map((_, i) => <col key={i} />)}<col style={{ width: "8%" }} /></colgroup>
+        <tbody>
+          <tr><th rowSpan={2}>TDS deducted</th>{MONTHS.map((_, i) => <th key={i}>{mon(i)}</th>)}<th>Arrear</th><th>Total</th></tr>
+          <tr>{rows.map((r, i) => <td key={i}>{cell(r.tds)}</td>)}<td className="t">{cell(sum("tds"))}</td></tr>
+        </tbody>
+      </table>
     </div>
   );
 }

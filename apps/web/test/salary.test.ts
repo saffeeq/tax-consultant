@@ -36,3 +36,60 @@ describe("salary grid", () => {
     expect(years.at(-1)).toBe("2027-28");
   });
 });
+
+describe("salary entry grid", () => {
+  const ctx = { daRates: Array(12).fill(0.35) as number[], hraRate: 0.1 };
+  it("works out DA and HRA from basic pay, and keeps typed amounts and percentages", async () => {
+    const { applyTyped, recalcRow, fillDown, recalcYear, withArrearItems, clearSalary } = await import("../src/salary");
+    let y = newSalaryYear("e1", "2026-27");
+    y.months[0] = recalcRow(applyTyped(y.months[0]!, "basic", "50000"), 0, ctx);
+    expect(y.months[0]!.da).toBe(17500);
+    expect(y.months[0]!.hra).toBe(5000);
+    y.months[0] = recalcRow(applyTyped(y.months[0]!, "da", "38%"), 0, ctx);
+    expect(y.months[0]!.da).toBe(19000);
+    y.months[0] = recalcRow(applyTyped(y.months[0]!, "hra", "4200"), 0, ctx);
+    y.months[0] = recalcRow(applyTyped(y.months[0]!, "basic", "60000"), 0, ctx);
+    expect(y.months[0]!.da).toBe(22800); // still 38%
+    expect(y.months[0]!.hra).toBe(4200); // typed amount kept
+    y = fillDown(y, "basic", 0, ctx);
+    expect(y.months[11]!.basic).toBe(60000);
+    expect(y.months[11]!.da).toBe(21000); // header rate 35%
+    y = recalcYear(y, { ...ctx, hraRate: 0.08 }, "hra");
+    expect(y.months[0]!.hra).toBe(4800);
+    y.months[0] = recalcRow(applyTyped(y.months[0]!, "da", ""), 0, ctx);
+    expect(y.months[0]!.da).toBe(21000); // cleared cell goes back to header rate
+    const blank = { ...newSalaryYear("x", "2026-27").arrears };
+    y = withArrearItems(y, [{ label: "a", row: { ...blank, basic: 1000, da: 70 } }, { label: "b", row: { ...blank, basic: 500, gpf: 100 } }]);
+    expect(y.arrears.basic).toBe(1500);
+    expect(y.arrears.gpf).toBe(100);
+    y = clearSalary(y);
+    expect(annualTotals(y).grossSalary).toBe(0);
+  });
+});
+
+describe("other income and deductions", () => {
+  it("adds up deposit, deduction and mediclaim rows into the statement fields", async () => {
+    const { syncExtras, mediclaimAllowed } = await import("../src/otherIncome");
+    const { withDefaults, newEmployee } = await import("../src/model");
+    const emp = { ...newEmployee("o"), regime: "old" as const };
+    let y = withDefaults(newSalaryYear(emp.id, "2025-26"));
+    y = { ...y, extras: { ...y.extras,
+      fdRows: [{ bank: "SBI", interest: 12000, tds: 1200 }, { bank: "KSFE", interest: 8000, tds: 0 }],
+      reliefRows: [{ section: "80G", description: "CMDRF", amount: 5000 }, { section: "80G", description: "Temple", amount: 1000 }, { section: "80E", description: "Loan", amount: 20000 }],
+      disability80U: { on: true, severe: false },
+      mediclaim: { selfSenior: false, parentsSenior: true, rows: [
+        { who: "self", kind: "insurance", label: "", amount: 20000 }, { who: "self", kind: "checkup", label: "", amount: 4000 },
+        { who: "parents", kind: "insurance", label: "", amount: 60000 }, { who: "parents", kind: "checkup", label: "", amount: 3000 }] },
+    } };
+    y = syncExtras(y, emp, 6000);
+    expect(y.extras.otherIncome.fdInterest).toBe(20000);
+    expect(y.extras.fdTds).toBe(1200);
+    expect(y.extras.sec80G).toBe(6000);
+    expect(y.extras.sec80E).toBe(20000);
+    expect(y.extras.sec80U).toBe(75000);
+    const m = mediclaimAllowed(y.extras, 6000, "2025-26");
+    expect(m.self).toBe(25000); // 6,000 Medisep + 20,000 + 4,000 checkup, capped at 25,000
+    expect(m.parents).toBe(50000); // senior limit; checkup room used up to 1,000 only
+    expect(y.extras.sec80D).toBe(75000 - 6000);
+  });
+});

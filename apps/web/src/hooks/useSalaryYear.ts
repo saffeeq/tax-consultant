@@ -35,6 +35,8 @@ export function useSalaryYear(emp: Employee | null, fy: string) {
   return {
     year,
     status,
+    /** Save now (changes are saved automatically too). */
+    save: () => flush() ?? Promise.resolve(),
     change(y: SalaryYear) {
       const next = withDefaults(y);
       setYear(next);
