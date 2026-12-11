@@ -40,6 +40,14 @@ describe("sign-up and sign-in", () => {
     expect(me.body.user.office).toBe("Test School");
   });
 
+  it("hands out a fresh token on each ping so apps stay signed in", async () => {
+    const r = await signup("ping@example.org");
+    const p = await request(app).post("/api/ping").set("Authorization", `Bearer ${r.body.token}`).send({ app: "desktop", appVersion: "0.2.0" });
+    expect(p.status).toBe(200);
+    expect(typeof p.body.token).toBe("string");
+    expect((await request(app).get("/api/me").set("Authorization", `Bearer ${p.body.token}`)).status).toBe(200);
+  });
+
   it("stores only a password hash", async () => {
     await signup("a@example.org");
     expect(store.users[0]!.passwordHash).not.toContain("secret123");

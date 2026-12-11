@@ -10,11 +10,13 @@ interface TaxDB extends DBSchema {
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
-const DB_NAME = "tax-consultant";
+const MAIN_DB = "tax-consultant";
+const QUICK_DB = "tax-consultant-quick";
+let dbName = MAIN_DB;
 let dbp: Promise<IDBPDatabase<TaxDB>> | null = null;
 
 export function db() {
-  dbp ??= openDB<TaxDB>(DB_NAME, 1, {
+  dbp ??= openDB<TaxDB>(dbName, 1, {
     upgrade(d) {
       d.createObjectStore("offices", { keyPath: "id" });
       d.createObjectStore("employees", { keyPath: "id" }).createIndex("byOffice", "officeId");
@@ -25,6 +27,35 @@ export function db() {
   });
   return dbp;
 }
+
+async function switchTo(name: string) {
+  if (dbp) (await dbp).close();
+  dbp = null;
+  dbName = name;
+}
+
+async function deleteQuickDb() {
+  await new Promise<void>((resolve) => {
+    const r = indexedDB.deleteDatabase(QUICK_DB);
+    r.onsuccess = r.onerror = r.onblocked = () => resolve();
+  });
+}
+
+/** Quick mode (desktop, no login): work in a separate, empty database that is thrown away afterwards. */
+export async function enterQuickDb() {
+  await switchTo(QUICK_DB);
+  if (dbp) (await dbp).close();
+  await deleteQuickDb();
+}
+
+/** Leave quick mode: delete everything typed there and go back to the office data. */
+export async function leaveQuickDb() {
+  if (dbName !== QUICK_DB) return;
+  await switchTo(MAIN_DB);
+  await deleteQuickDb();
+}
+
+export const inQuickDb = () => dbName === QUICK_DB;
 
 /** For tests: forget the open connection. */
 export function resetDbConnection() {

@@ -1,4 +1,5 @@
-import { db } from "./db";
+import { db, inQuickDb, meta } from "./db";
+import { autoBackups, isDesktop } from "./platform";
 import type { DaTable } from "./da";
 import type { Employee, Office, SalaryYear } from "./model";
 
@@ -53,4 +54,13 @@ export async function importAll(b: BackupFile, mode: "replace" | "merge"): Promi
 
 export function backupFileName(date = new Date()) {
   return `tax-consultant-backup-${date.toISOString().slice(0, 10)}.json`;
+}
+
+/** Desktop app: write today's automatic backup (Documents/Tax Consultant Backups). Skipped when there is no data. */
+export async function autoBackupNow(): Promise<void> {
+  if (!isDesktop || inQuickDb()) return;
+  const data = await exportAll();
+  if (!data.offices.length && !data.employees.length) return;
+  await autoBackups.write(JSON.stringify(data));
+  await meta.set("lastAutoBackup", data.createdAt);
 }

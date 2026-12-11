@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { auth, session, type SessionUser } from "../api";
 import { Message, Text } from "../ui";
+import { isDesktop } from "../platform";
 
-export function Login({ onSignedIn }: { onSignedIn: (u: SessionUser) => void }) {
+export function Login({ onSignedIn, onQuick }: { onSignedIn: (u: SessionUser) => void; onQuick?: () => void }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [f, setF] = useState({ name: "", email: "", password: "", office: "", state: "Kerala" });
   const [msg, setMsg] = useState({ text: "", error: false });
@@ -53,7 +54,15 @@ export function Login({ onSignedIn }: { onSignedIn: (u: SessionUser) => void }) 
         {mode !== "signup" && <button className="link" onClick={() => setMode("signup")}>Create account</button>}
         {mode !== "forgot" && <button className="link" onClick={() => setMode("forgot")}>Forgot password?</button>}
       </div>
-      <p className="muted">The server keeps only your name, email, office and state. Salary and tax data stay in this browser.</p>
+      {isDesktop && onQuick && (
+        <div className="quick-box">
+          <b>Just one person?</b> Make a statement and Form 10E without signing in. Nothing is saved after you leave.
+          <div className="row">
+            <button className="secondary" onClick={onQuick}>Quick statement (no login)</button>
+          </div>
+        </div>
+      )}
+      <p className="muted">The server keeps only your name, email, office and state. Salary and tax data stay {isDesktop ? "on this computer" : "in this browser"}.</p>
     </div>
   );
 }

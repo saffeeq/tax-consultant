@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ask, FROM_HERE } from "../platform";
 import { daScales, type DaTable } from "../da";
 import { employees } from "../db";
 import { newEmployee, PAN_RE, type Employee, type Office } from "../model";
@@ -29,7 +30,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
   }
 
   async function remove(e: Employee) {
-    if (!window.confirm(`Delete ${e.name} and their salary data from this browser?`)) return;
+    if (!(await ask(`Delete ${e.name} and their salary data ${FROM_HERE}?`))) return;
     await employees.remove(e.id);
     setEdit(null);
     await load();

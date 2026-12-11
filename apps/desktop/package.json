@@ -1,0 +1,14 @@
+{
+  "name": "@tax-consultant/desktop",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "web": "pnpm --filter @tax-consultant/web exec vite build --base ./ --outDir ../desktop/web-dist --emptyOutDir",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,4 +1,5 @@
 import { listYears } from "@tax-consultant/engine";
+import { ask, FROM_HERE } from "../platform";
 import { useState } from "react";
 import { offices } from "../db";
 import { newOffice, TAN_RE, type Office } from "../model";
@@ -20,7 +21,7 @@ export function OfficeScreen(props: { office: Office | null; all: Office[]; onSa
   }
 
   async function remove() {
-    if (!window.confirm(`Delete ${o.name} and all its staff and salary data from this browser?`)) return;
+    if (!(await ask(`Delete ${o.name} and all its staff and salary data ${FROM_HERE}?`))) return;
     await offices.remove(o.id);
     props.onDeleted();
   }

@@ -1,10 +1,13 @@
 import { getRulePack } from "@tax-consultant/engine";
+import { ask } from "./platform";
 import { useEffect, useState } from "react";
 import { session, type SessionUser } from "./api";
 import type { DaTable } from "./da";
-import { daTables as daStore, employees as empStore, meta, offices as officeStore } from "./db";
-import type { Employee, Office } from "./model";
+import { daTables as daStore, employees as empStore, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
+import { newEmployee, newOffice as blankOffice, type Employee, type Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
+import { autoBackupNow } from "./backup";
+import { beforeClose, isDesktop } from "./platform";
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
@@ -29,6 +32,7 @@ export function App() {
   const [lastBackup, setLastBackup] = useState<string | undefined>();
   const [newOffice, setNewOffice] = useState(false);
   const [rulesNotice, setRulesNotice] = useState<RulesUpdate | null>(null);
+  const [quick, setQuick] = useState(false);
 
   const office = allOffices.find((o) => o.id === officeId) ?? null;
 
@@ -51,6 +55,11 @@ export function App() {
     const check = () => {
       const t = session.token();
       if (t) syncRules(t).then((u) => {
+        if (u.signedOut) {
+          session.clear();
+          setUser(null);
+          return;
+        }
         setRulesVersion(u.version);
         if (u.changedYears.length) setRulesNotice(u);
       });
@@ -61,18 +70,62 @@ export function App() {
     return () => clearInterval(timer);
   }, [user]);
 
+  // Desktop app: an automatic backup once a day on start and every time the window closes.
+  useEffect(() => {
+    if (!isDesktop) return;
+    void meta.get<string>("lastAutoBackup").then((last) => {
+      if (!last || last.slice(0, 10) !== new Date().toISOString().slice(0, 10)) void autoBackupNow().catch(() => undefined);
+    });
+    void beforeClose(async () => {
+      if (inQuickDb()) await leaveQuickDb();
+      else await autoBackupNow();
+    });
+  }, []);
+
+  // Quick mode (desktop app, no login): one person's statement and Form 10E in a throw-away database.
+  async function startQuick() {
+    setRulesVersion((await syncRules(null)).version);
+    await enterQuickDb();
+    const o = { ...blankOffice(), name: "Quick statement" };
+    await officeStore.put(o);
+    const e = { ...newEmployee(o.id), name: "EMPLOYEE" };
+    await empStore.put(e);
+    setSalaryEmp(e.id);
+    setQuick(true);
+    setTab("employees");
+    await reload(o.id);
+  }
+
+  async function exitQuick() {
+    if (!(await ask("Leave quick mode? Everything typed here will be deleted."))) return;
+    await leaveQuickDb();
+    setQuick(false);
+    setAllOffices([]);
+    setOfficeId(null);
+    setEmps([]);
+    setSalaryEmp(null);
+  }
+
   useEffect(() => {
     if (officeId) empStore.forOffice(officeId).then(setEmps);
   }, [tab, officeId]);
 
-  if (!user) return <Login onSignedIn={setUser} />;
+  if (!user && !quick) return <Login onSignedIn={setUser} onQuick={() => void startQuick()} />;
 
-  const backupOld = !lastBackup || Date.now() - Date.parse(lastBackup) > 14 * 86400000;
+  const backupOld = !isDesktop && (!lastBackup || Date.now() - Date.parse(lastBackup) > 14 * 86400000);
 
   return (
     <>
       <header className="top">
         <span className="title">Tax Consultant</span>
+        {quick ? (
+          <>
+            <span className="spacer" />
+            <span>Quick mode: nothing is saved</span>
+            <button onClick={() => void exitQuick()}>Exit quick mode</button>
+          </>
+        ) : (
+        <>
         {allOffices.length > 0 && (
           <select value={officeId ?? ""} onChange={(e) => { setNewOffice(false); void reload(e.target.value); }}>
             {allOffices.map((o) => <option key={o.id} value={o.id}>{o.name} (FY {o.fy})</option>)}
@@ -80,11 +133,16 @@ export function App() {
         )}
         <button onClick={() => { setNewOffice(true); setTab("office"); }}>New office</button>
         <span className="spacer" />
-        <span>{user.name}</span>
+        <span>{user?.name}</span>
         <button onClick={() => { session.clear(); setUser(null); }}>Sign out</button>
+        </>
+        )}
       </header>
       <nav>
-        {(["office", "employees", "salary", "statement", "relief", "reports", "backup", ...(user.role === "admin" ? ["admin"] : [])] as Tab[]).map((t) => (
+        {((quick
+          ? ["office", "employees", "salary", "statement", "relief"]
+          : ["office", "employees", "salary", "statement", "relief", "reports", "backup", ...(user?.role === "admin" ? ["admin"] : [])]
+        ) as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} disabled={!office && t !== "office" && t !== "backup" && t !== "admin"} onClick={() => { setNewOffice(false); setTab(t); }}>
             {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", reports: "Reports", backup: "Backup", admin: "Admin" }[t]}
           </button>
@@ -129,10 +187,10 @@ export function App() {
         {tab === "reports" && office && (
           <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
-        {tab === "admin" && user.role === "admin" && <AdminScreen />}
+        {tab === "admin" && user?.role === "admin" && <AdminScreen />}
         {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
-        <p className="muted no-print">Tax rules {rulesVersion || "built in"}. Data is kept in this browser only.</p>
+        <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {quick ? "Quick mode: nothing is saved." : isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>
       </div>
     </>
   );
