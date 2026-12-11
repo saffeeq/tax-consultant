@@ -232,7 +232,7 @@ export function SalaryScreen(props: {
                   ))}
                   <td className="num tot">{rec(m)}</td>
                   <td className="num tot">{net(m)}</td>
-                  <td>{i < 11 && <button className="icon" title={`Copy ${monthName(i)} to all later months (except TDS)`} onClick={() => change(copyForward(year, i))}>⇣</button>}</td>
+                  <td>{i < 11 && <button className="fill" title={`Copy ${monthName(i)} to all later months (except TDS)`} onClick={() => change(copyForward(year, i))}>↓</button>}</td>
                 </tr>
               ))}
               <tr className="arr-row">
