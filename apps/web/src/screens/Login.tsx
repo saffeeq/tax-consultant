@@ -79,12 +79,15 @@ export function Login({ onSignedIn, onQuick }: { onSignedIn: (u: SessionUser) =>
   );
 }
 
-/** The Tax Consultant title: TAX on black letter tiles, CONSULTANT in blue italics. */
+/** The title: TAX on black letter tiles, then CONSULTANT with "Unlimited" in thin script below it, together as tall as the tiles. */
 export function Logo({ small }: { small?: boolean }) {
   return (
-    <div className={small ? "logo small" : "logo"} role="img" aria-label="Tax Consultant">
+    <div className={small ? "logo small" : "logo"} role="img" aria-label="Tax Consultant Unlimited">
       <span className="tiles">{["T", "A", "X"].map((c) => <span key={c} className="tile">{c}</span>)}</span>
-      <span className="consultant">CONSULTANT</span>
+      <span className="words">
+        <span className="consultant">CONSULTANT</span>
+        <span className="unlimited">Unlimited</span>
+      </span>
     </div>
   );
 }
