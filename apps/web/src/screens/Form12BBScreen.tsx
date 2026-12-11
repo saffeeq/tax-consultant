@@ -5,30 +5,45 @@ import { useSalaryYear } from "../hooks/useSalaryYear";
 import { withDefaults, type Employee, type Office } from "../model";
 import { employeeReport } from "../reports";
 import { Money, SaveStatus } from "../ui";
-import { EmployeePicker } from "./EmployeePicker";
+import { EmployeeSide } from "./EmployeeSide";
 import { Form12BBPrint } from "./FormsPrint";
 
 /** Enter an employee's Form 12BB / 124 claims. Items deducted from salary fill in by themselves. */
 export function Form12BBScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; onPick: (id: string) => void }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
-  const { year, status, change } = useSalaryYear(emp, props.office.fy);
+  const { year, status, change, save, savedTick } = useSalaryYear(emp, props.office.fy);
   const neu = props.office.fy >= "2026-27";
   const title = neu ? "Form 124 (earlier Form 12BB)" : "Form 12BB";
   const idx = emp ? props.employees.findIndex((e) => e.id === emp.id) : -1;
   const prev = props.employees[idx - 1];
   const next = props.employees[idx + 1];
 
+  const side = <EmployeeSide employees={props.employees} value={emp?.id ?? null} onPick={props.onPick} page="form12bb" fy={props.office.fy} tick={savedTick} />;
   if (!emp || !year) {
     return (
-      <div className="box">
-        <div className="row" style={{ marginTop: 0 }}>
-          <h1 style={{ margin: 0 }}>{title}</h1>
-          <EmployeePicker employees={props.employees} value={null} onPick={props.onPick} />
-        </div>
-        <p className="muted">Choose an employee.</p>
+      <div className="split">
+        {side}
+        <div className="box"><h1>{title}</h1><p className="muted">Choose an employee on the left.</p></div>
       </div>
     );
   }
+  const go = async (to: Employee | undefined, withSave: boolean) => {
+    if (withSave) await save("form12bb");
+    if (to) {
+      props.onPick(to.id);
+      window.scrollTo({ top: 0 });
+    }
+  };
+  const nav = (
+    <>
+      <button className="secondary" disabled={!prev} onClick={() => go(prev, false)} title={prev ? `Previous: ${prev.name}` : ""}>‹ Previous</button>
+      <span className="muted">{idx + 1} of {props.employees.length}</span>
+      <button className="secondary" disabled={!next} onClick={() => go(next, false)} title={next ? `Next: ${next.name}` : ""}>Next ›</button>
+      <span style={{ flex: 1 }} />
+      <button className="secondary" onClick={() => go(undefined, true)}>Save</button>
+      <button disabled={!next} onClick={() => go(next, true)} title={next ? `Save and open ${next.name}` : "This is the last employee"}>Save &amp; Next ›</button>
+    </>
+  );
   const y = withDefaults(year);
   const rows = claimRows(y, emp);
   let report = null;
@@ -40,18 +55,19 @@ export function Form12BBScreen(props: { office: Office; employees: Employee[]; e
 
   return (
     <>
-      <div className="box no-print">
-        <div className="sal-head">
+      <div className="split no-print">
+      {side}
+      <div className="box">
+        <div className="oi-head">
           <div>
-            <h1 style={{ margin: 0 }}>{title}</h1>
-            <SaveStatus status={status} />
+            <h1>{title}</h1>
+            <span className="muted">{emp.name}{emp.designation ? `, ${emp.designation}` : ""}{emp.pan ? ` · PAN ${emp.pan}` : ""} · FY {props.office.fy}</span>
           </div>
-          <EmployeePicker employees={props.employees} value={emp.id} onPick={props.onPick} />
           <span style={{ flex: 1 }} />
-          <button className="secondary" disabled={!prev} onClick={() => props.onPick(prev!.id)}>‹ Previous</button>
-          <button className="secondary" disabled={!next} onClick={() => props.onPick(next!.id)}>Next ›</button>
-          <button disabled={!report} onClick={printPage}>Print {neu ? "Form 124" : "Form 12BB"}</button>
+          <SaveStatus status={status} />
+          <button className="secondary" disabled={!report} onClick={printPage}>Print {neu ? "Form 124" : "Form 12BB"}</button>
         </div>
+        <div className="emp-nav">{nav}</div>
         <p className="muted hint">
           Items marked <span className="auto-tag">From salary</span> come from the Salary tab and fill in by themselves. Type only the rest, with the evidence or particulars.
           These amounts are the same as in the Statement tab: a change here shows there too.
@@ -80,6 +96,8 @@ export function Form12BBScreen(props: { office: Office; employees: Employee[]; e
             })}
           </tbody>
         </table>
+        <div className="emp-nav">{nav}</div>
+      </div>
       </div>
       {report && <div className="print-only"><Form12BBPrint office={props.office} r={report} /></div>}
     </>

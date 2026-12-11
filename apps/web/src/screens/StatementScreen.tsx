@@ -36,6 +36,12 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
 
   const chosen = results.find((r) => r.regime === emp.regime) ?? results[0];
   const other = results.find((r) => r !== chosen);
+  // Old on the left, new on the right, so the columns never swap places when the choice changes.
+  const ordered = [...results].sort((a, b) => (a.regime === "old" ? -1 : 1) - (b.regime === "old" ? -1 : 1));
+  // The regime with less tax; none when both are equal.
+  const best = chosen && other
+    ? (other.statement.taxPayable < chosen.statement.taxPayable ? other : chosen.statement.taxPayable < other.statement.taxPayable ? chosen : undefined)
+    : undefined;
   const idx = props.employees.findIndex((e) => e.id === emp.id);
   const prev = props.employees[idx - 1];
   const next = props.employees[idx + 1];
@@ -71,22 +77,37 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
 
         {chosen && (
           <div className="box no-print">
-            {other && (
-              <p className={other.statement.taxPayable < chosen.statement.taxPayable ? "banner" : "muted"} style={{ marginTop: 0 }}>
-                {chosen.regime === "new" ? "New" : "Old"} regime (chosen): tax {amt(chosen.statement.taxPayable)}.{" "}
-                {other.regime === "new" ? "New" : "Old"} regime: tax {amt(other.statement.taxPayable)}.{" "}
-                {other.statement.taxPayable < chosen.statement.taxPayable && <>The {other.regime} regime saves {amt(chosen.statement.taxPayable - other.statement.taxPayable)}. </>}
-                <button className="link" onClick={() => switchRegime(other.regime)}>Use the {other.regime} regime</button>
+            {other && best && best !== chosen && (
+              <p className="banner" style={{ marginTop: 0 }}>
+                The {best.regime} regime is more beneficial: it saves {amt(chosen.statement.taxPayable - best.statement.taxPayable)} in tax.{" "}
+                <button className="link" onClick={() => switchRegime(best.regime)}>Switch to the {best.regime} regime</button>
               </p>
             )}
-            {chosen.relief && <p className="muted">Relief u/s 89(1) of {amt(chosen.relief.item8Relief)} is from the Form 10E tab.</p>}
+            {other && !best && <p className="muted" style={{ marginTop: 0 }}>Both regimes give the same tax ({amt(chosen.statement.taxPayable)}).</p>}
+            {chosen.relief && chosen.relief.item8Relief > 0 && <p className="muted">Relief u/s 89(1) of {amt(chosen.relief.item8Relief)} is from the Form 10E tab.</p>}
             <div className="grid-cmp">
-              {[chosen, other].filter(Boolean).map((r) => (
-                <div key={r!.regime}>
-                  <h2>{r!.regime === "new" ? "New regime" : "Old regime"}{r === chosen ? " (chosen)" : ""}</h2>
-                  <StatementTable s={r!.statement} />
-                </div>
-              ))}
+              {ordered.map((r) => {
+                const isChosen = r === chosen;
+                const isBest = r === best;
+                return (
+                  <div key={r.regime} className={`rg-col${isBest ? " best" : ""}${isChosen ? " chosen" : ""}`}>
+                    <div className="rg-head">
+                      <div>
+                        <h2>{r.regime === "new" ? "New regime" : "Old regime"}</h2>
+                        <div className="rg-tags">
+                          {isChosen && <span className="rg-tag chosen">✓ Chosen for {emp.name}</span>}
+                          {isBest && <span className="rg-tag best">★ Beneficial{other ? `: saves ${amt(Math.abs(chosen.statement.taxPayable - other.statement.taxPayable))}` : ""}</span>}
+                        </div>
+                      </div>
+                      <div className="rg-tax"><span>Tax payable</span><b>₹{amt(r.statement.taxPayable)}</b></div>
+                    </div>
+                    {results.length > 1 && (isChosen
+                      ? <button className="rg-btn" disabled>✓ This regime is chosen</button>
+                      : <button className={`rg-btn${isBest ? "" : " secondary"}`} onClick={() => switchRegime(r.regime)}>Change to {r.regime} regime</button>)}
+                    <StatementTable s={r.statement} />
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

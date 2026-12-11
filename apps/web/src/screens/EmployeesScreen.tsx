@@ -63,10 +63,29 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
     if (!PAN_RE.test(edit.pan)) return fail("PAN should look like ABCDE1234F.");
     const dup = list.find((x) => x.pan === edit.pan && x.id !== edit.id);
     if (dup) return fail(`PAN ${edit.pan} is already used by ${dup.name}. One PAN can belong to only one employee.`);
-    await employees.put({ ...edit, name: edit.name.trim().toUpperCase() });
-    if (!stay) setEdit(null);
-    setMsg({ text: "Saved.", error: false });
-    await load();
+    const fy = props.office.fy;
+    const savedEmp = { ...edit, name: edit.name.trim().toUpperCase(), savedFys: edit.savedFys?.includes(fy) ? edit.savedFys : [...(edit.savedFys ?? []), fy] };
+    const isNew = !list.some((x) => x.id === edit.id);
+    await employees.put(savedEmp);
+    const fresh = await employees.forOffice(props.office.id);
+    setList(fresh);
+    if (stay) {
+      setEdit(savedEmp);
+      return true;
+    }
+    // Open the next employee in the list (a new blank form after adding one, or when this was the last).
+    const pos = shown.findIndex((x) => x.id === edit.id);
+    const nextEmp = isNew ? undefined : shown[pos + 1] && fresh.find((x) => x.id === shown[pos + 1].id);
+    if (nextEmp) {
+      setEdit(nextEmp);
+      setMsg({ text: `${savedEmp.name} saved. Now showing the next employee, ${nextEmp.name}.`, error: false });
+    } else if (isNew) {
+      setEdit(newEmployee(props.office.id));
+      setMsg({ text: `${savedEmp.name} saved. Fill in the next employee, or choose one on the left.`, error: false });
+    } else {
+      setEdit(savedEmp);
+      setMsg({ text: `${savedEmp.name} saved. This is the last employee in the list.`, error: false });
+    }
     return true;
   }
 
@@ -100,12 +119,13 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
           <button className="secondary" onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>+ Add</button>
         </div>
         <input placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="saved-key"><i /> Saved for FY {props.office.fy} <span>{list.filter((e) => e.savedFys?.includes(props.office.fy)).length} of {list.length}</span></div>
         <div className="side-items">
           {edit && !list.some((x) => x.id === edit.id) && (
             <div className="side-item on"><b>New employee</b><span>Fill in the details and save</span></div>
           )}
           {shown.map((e) => (
-            <button key={e.id} className={`side-item${edit?.id === e.id ? " on" : ""}`} onClick={() => { setMsg({ text: "", error: false }); setEdit(e); }}>
+            <button key={e.id} className={`side-item${edit?.id === e.id ? " on" : e.savedFys?.includes(props.office.fy) ? " saved" : ""}`} onClick={() => { setMsg({ text: "", error: false }); setEdit(e); }}>
               <b>{e.name}</b>
               <span>{[e.pan || "No PAN", e.designation].filter(Boolean).join(" · ")}</span>
             </button>
@@ -123,6 +143,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
       )}
       {edit && (
         <div className="box">
+          {msg.text && !msg.error && <div className="saved-note">✓ {msg.text}</div>}
           <h1>{list.some((x) => x.id === edit.id) ? "Edit employee" : "Add employee"}</h1>
           <div className="grid2">
             <Text label="Name" value={edit.name} onChange={set("name")} upper />
@@ -162,7 +183,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
             {hasArrears && <button className="secondary" title="This employee has arrears this year" onClick={() => props.onOpenRelief(edit)}>Form 10E</button>}
             {list.some((x) => x.id === edit.id) && <button className="danger" onClick={() => remove(edit)}>Delete</button>}
           </div>
-          <Message {...msg} />
+          {msg.error && <Message {...msg} />}
           {report && (
             <div className="emp-reports">
               <h2>Reports for FY {props.office.fy}</h2>
