@@ -66,6 +66,12 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
               options={(scales.length ? scales : [{ name: "Scale 1" }]).map((s, i) => [String(i), s.name] as [string, string])}
               onChange={(v) => set("daScale")(Number(v))}
             />
+            <Choice
+              label="HRA (percentage of basic pay)"
+              value={String(edit.hraRate ?? 0)}
+              options={[["0.1", "10%"], ["0.08", "8%"], ["0.06", "6%"], ["0.04", "4%"], ["0", "No HRA / type by hand"]]}
+              onChange={(v) => set("hraRate")(Number(v))}
+            />
             <Text label="Joined during the year on (dd/mm/yyyy, blank if all year)" value={edit.fromDate ?? ""} onChange={set("fromDate")} placeholder="dd/mm/yyyy" invalid={!!edit.fromDate && !DATE_RE.test(edit.fromDate)} />
             <Text label="Left during the year on (dd/mm/yyyy, blank if all year)" value={edit.toDate ?? ""} onChange={set("toDate")} placeholder="dd/mm/yyyy" invalid={!!edit.toDate && !DATE_RE.test(edit.toDate)} />
           </div>

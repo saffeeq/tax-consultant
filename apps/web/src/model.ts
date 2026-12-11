@@ -51,12 +51,27 @@ export interface Employee {
   metro: boolean;
   /** Index of the DA scale in the state's DA table for the year. */
   daScale: number;
+  /** HRA as a fraction of basic pay (0.10, 0.08, 0.06, 0.04); 0 or missing means HRA is typed by hand. */
+  hraRate?: number;
   /** Period with this employer in the year (dd/mm/yyyy); blank means the whole year. */
   fromDate?: string;
   toDate?: string;
 }
 
-export type MonthRow = Record<EarningKey | RecoveryKey, number> & { daRate: number };
+/**
+ * How a DA or HRA cell gets its amount: "auto" from the rate chosen in the column header,
+ * "pct" from a percentage typed in the cell (kept in daRate / hraRate), "amt" an amount typed by hand.
+ * Missing means "amt" when the cell has an amount (older data), otherwise "auto".
+ */
+export type CellMode = "auto" | "pct" | "amt";
+
+export type MonthRow = Record<EarningKey | RecoveryKey, number> & { daRate: number; daMode?: CellMode; hraRate?: number; hraMode?: CellMode };
+
+/** One arrear paid during the year (pay revision, DA arrear, ...), entered head by head as in the Excel tool. */
+export interface ArrearItem {
+  label: string;
+  row: MonthRow;
+}
 
 export interface SalaryYear {
   /** `${employeeId}:${fy}` */
@@ -64,7 +79,13 @@ export interface SalaryYear {
   employeeId: string;
   fy: string;
   months: MonthRow[];
+  /** Sum of arrearItems when they are entered; older data has only this row. */
   arrears: MonthRow;
+  arrearItems?: ArrearItem[];
+  /** DA scale chosen in the DA column header for this year; missing means the employee's DA scale, -1 means none. */
+  daScale?: number;
+  /** HRA rate chosen in the HRA column header for this year; missing means the employee's HRA rate. */
+  hraRate?: number;
   deferred: number;
   festivalAllowance: number;
   leaveSurrender: number;

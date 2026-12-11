@@ -187,7 +187,8 @@ export function App() {
           <EmployeesScreen office={office} daTables={daTables} onOpenSalary={(e) => { setSalaryEmp(e.id); setTab("salary"); }} />
         )}
         {tab === "salary" && office && (
-          <SalaryScreen office={office} employees={emps} employeeId={salaryEmp} daTables={daTables} onPick={setSalaryEmp} />
+          <SalaryScreen office={office} employees={emps} employeeId={salaryEmp} daTables={daTables} onPick={setSalaryEmp}
+            onEmployeeChanged={() => empStore.forOffice(office.id).then(setEmps)} />
         )}
         {tab === "statement" && office && (
           <StatementScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp}
