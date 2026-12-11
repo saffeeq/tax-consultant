@@ -2,19 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import { printPage } from "../platform";
 import { offices, salaries } from "../db";
 import { amt, yearLabel } from "../format";
-import { MONTHS, newSalaryYear, type Employee, type Office } from "../model";
+import { MONTHS, newSalaryYear, receiptsFor, type Employee, type Office } from "../model";
 import { annexureII, consolidated, employeeReport, monthName, type EmployeeReport } from "../reports";
 import { downloadXlsx } from "../xlsx/write";
 import { Message } from "../ui";
 import { Form12BBPrint, Form16Print } from "./FormsPrint";
+import { StatementPrint } from "./StatementView";
+import { reportOn } from "../settings";
 
-type Kind = "consolidated" | "annexure" | "form16" | "form12bb";
+type Kind = "consolidated" | "statement" | "annexure" | "form16" | "form12bb";
 
 export function ReportsScreen(props: { office: Office; employees: Employee[]; onOfficeChanged: () => void }) {
   const { office, employees } = props;
   const fy = office.fy;
   const neu = fy >= "2026-27";
-  const [kind, setKind] = useState<Kind>("consolidated");
+  const [kind, setKind] = useState<Kind>(() => (["consolidated", "statement", "annexure", "form12bb", "form16"] as Kind[]).find((k) => reportOn(k)) ?? "statement");
   const [reports, setReports] = useState<EmployeeReport[]>([]);
   const [error, setError] = useState("");
   const [month, setMonth] = useState(() => {
@@ -24,7 +26,7 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
     return Math.min(11, Math.max(0, idx));
   });
   const [who, setWho] = useState<string>("all");
-  const [receipts, setReceipts] = useState<string[]>(office.receiptNos ?? ["", "", "", ""]);
+  const [receipts, setReceipts] = useState<string[]>(receiptsFor(office));
 
   useEffect(() => {
     let live = true;
@@ -70,16 +72,19 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
 
   async function saveReceipts(next: string[]) {
     setReceipts(next);
-    await offices.put({ ...office, receiptNos: next });
+    await offices.put({ ...office, receiptsByFy: { ...office.receiptsByFy, [fy]: next } });
     props.onOfficeChanged();
   }
 
-  const tabs: [Kind, string][] = [
+  const allTabs: [Kind, string][] = [
     ["consolidated", "Consolidated"],
+    ["statement", "Statements"],
     ["annexure", "Annexure II"],
     ["form16", neu ? "Form 130 (Form 16)" : "Form 16"],
     ["form12bb", neu ? "Form 124 (12BB)" : "Form 12BB"],
   ];
+  // The admin chooses which reports the apps show (Form 16 / 130 is off unless turned on).
+  const tabs = allTabs.filter(([k]) => reportOn(k));
 
   return (
     <>
@@ -121,15 +126,18 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
           </>
         )}
 
-        {(kind === "form16" || kind === "form12bb") && (
+        {(kind === "statement" || kind === "form16" || kind === "form12bb") && (
           <>
             <div className="row">
               <select style={{ width: 320 }} value={who} onChange={(e) => setWho(e.target.value)}>
                 <option value="all">All employees ({employees.length})</option>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
               </select>
-              <button className="secondary" disabled={!picked.length} onClick={printPage}>Print</button>
+              <button className="secondary" disabled={!picked.length} onClick={printPage}>{kind === "statement" ? "Print or save as PDF" : "Print"}</button>
             </div>
+            {kind === "statement" && (
+              <p className="muted">Income tax statements of FY {fy}, one page per employee, in each employee's chosen regime. To keep them as a file, choose "Save as PDF" in the print window. For another year, change the FY on the top bar.</p>
+            )}
             {kind === "form16" && (
               <>
                 <h2>Receipt numbers of the quarterly TDS statements</h2>
@@ -161,6 +169,7 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
             <div className="sign"><div>Place: {office.place}<br />Date:</div><div className="r">Drawing and disbursing officer<br />{office.officerName}</div></div>
           </div>
         )}
+        {kind === "statement" && picked.map((r) => <StatementPrint key={r.emp.id} office={office} emp={r.emp} s={r.s} regime={r.result.regime} />)}
         {kind === "form16" && picked.map((r) => <Form16Print key={r.emp.id} office={office} r={r} />)}
         {kind === "form12bb" && picked.map((r) => <Form12BBPrint key={r.emp.id} office={office} r={r} />)}
       </div>

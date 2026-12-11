@@ -3,15 +3,16 @@ import { ask } from "./platform";
 import { useEffect, useState } from "react";
 import { APP_VERSION, session, type SessionUser } from "./api";
 import type { DaTable } from "./da";
-import { daTables as daStore, employees as empStore, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
+import { daTables as daStore, employees as empStore, discardLeftoverQuickDb, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
 import { newEmployee, newOffice as blankOffice, type Employee, type Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
 import { autoBackupNow } from "./backup";
+import { FyPicker } from "./FyPicker";
 import { beforeClose, DOWNLOAD_PAGE, isDesktop, newerDesktopVersion, openExternal } from "./platform";
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
-import { Login } from "./screens/Login";
+import { Login, Logo } from "./screens/Login";
 import { OfficeScreen } from "./screens/OfficeScreen";
 import { ReliefScreen } from "./screens/ReliefScreen";
 import { Form12BBScreen } from "./screens/Form12BBScreen";
@@ -82,9 +83,11 @@ export function App() {
     const look = () => void newerDesktopVersion(APP_VERSION).then(setNewVersion);
     look();
     const timer = setInterval(look, 6 * 3600 * 1000);
+    void discardLeftoverQuickDb();
+    // In quick mode nothing is done on close (switching databases here would break the screens if the
+    // window stayed open); the quick-mode data is deleted the next time the app starts.
     void beforeClose(async () => {
-      if (inQuickDb()) await leaveQuickDb();
-      else await autoBackupNow();
+      if (!inQuickDb()) await autoBackupNow();
     });
     return () => clearInterval(timer);
   }, []);
@@ -124,9 +127,10 @@ export function App() {
   return (
     <>
       <header className="top">
-        <span className="title">Tax Consultant</span>
+        <Logo small />
         {quick ? (
           <>
+            {office && <FyPicker office={office} daTables={daTables} onChanged={() => void reload(office.id)} readOnly />}
             <span className="spacer" />
             <span>Quick mode: nothing is saved</span>
             <button onClick={() => void exitQuick()}>Exit quick mode</button>
@@ -138,6 +142,7 @@ export function App() {
             {allOffices.map((o) => <option key={o.id} value={o.id}>{o.name} (FY {o.fy})</option>)}
           </select>
         )}
+        {office && !newOffice && <FyPicker office={office} daTables={daTables} onChanged={() => void reload(office.id)} />}
         <button onClick={() => { setNewOffice(true); setTab("office"); }}>New office</button>
         <span className="spacer" />
         <span>{user?.name}</span>
@@ -165,7 +170,10 @@ export function App() {
         )}
         {rulesNotice && (
           <div className="banner no-print">
-            Tax rules were updated to version {rulesNotice.version} (changes for FY {rulesNotice.changedYears.join(", ")}).
+            Tax rules were updated to version {rulesNotice.version} ({[
+              ...(rulesNotice.changedYears.some((y) => y !== "settings") ? [`changes for FY ${rulesNotice.changedYears.filter((y) => y !== "settings").join(", ")}`] : []),
+              ...(rulesNotice.changedYears.includes("settings") ? ["settings and rates from the admin"] : []),
+            ].join("; ")}).
             All statements now use the new rules; please check and print again where needed.{" "}
             <button className="link" onClick={() => setRulesNotice(null)}>OK</button>
           </div>
@@ -183,14 +191,17 @@ export function App() {
             all={allOffices}
             onSaved={(o) => { setNewOffice(false); void reload(o.id); }}
             onDeleted={() => { setNewOffice(false); void reload(null); }}
+            onSelect={quick ? undefined : (id) => { setNewOffice(false); void reload(id); }}
+            onNew={() => setNewOffice(true)}
           />
         )}
         {tab === "employees" && office && (
-          <EmployeesScreen office={office} daTables={daTables} onOpenSalary={(e) => { setSalaryEmp(e.id); setTab("salary"); }} />
+          <EmployeesScreen office={office} daTables={daTables} onOpenSalary={(e) => { setSalaryEmp(e.id); setTab("salary"); }}
+            onOpenRelief={(e) => { setSalaryEmp(e.id); setTab("relief"); }} />
         )}
         {tab === "salary" && office && (
           <SalaryScreen office={office} employees={emps} employeeId={salaryEmp} daTables={daTables} onPick={setSalaryEmp}
-            onEmployeeChanged={() => empStore.forOffice(office.id).then(setEmps)} />
+            onEmployeeChanged={() => empStore.forOffice(office.id).then(setEmps)} onOpenRelief={() => setTab("relief")} />
         )}
         {tab === "statement" && office && (
           <StatementScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp}
@@ -206,10 +217,11 @@ export function App() {
           <ReliefScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp} />
         )}
         {tab === "reports" && office && (
-          <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
+          <ReportsScreen key={`${office.id}:${office.fy}`} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
         {tab === "admin" && user?.role === "admin" && <AdminScreen />}
         {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} />}
+        <div className="print-date">Date: {new Date().toLocaleDateString("en-GB")}</div>
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
         <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {quick ? "Quick mode: nothing is saved." : isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>
       </div>

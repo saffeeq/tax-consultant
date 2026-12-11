@@ -1,6 +1,6 @@
 [package]
 name = "tax-consultant"
-version = "0.2.0"
+version = "0.3.0"
 description = "Tax Consultant desktop app"
 edition = "2021"
 

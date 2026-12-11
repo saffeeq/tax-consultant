@@ -7,9 +7,11 @@ import { EARNINGS, emptyRow, LABELS, MONTHS, RECOVERIES, type Employee, type Mon
 import {
   annualTotals, applyTyped, arrearItemsOf, clearSalary, copyForward, fillDown, modeOf, recalcRow, recalcYear,
   rowEarnings, rowRecoveries, withArrearItems, type RateContext,
+  fillHeadDown, headAmount, setHeadAmount, setHeads, type HeadSide,
 } from "../salary";
 import { computeBoth } from "../statement";
 import { rupees, Money, SaveStatus } from "../ui";
+import { otherHeads } from "../settings";
 import { EmployeePicker } from "./EmployeePicker";
 
 const COLS = [...EARNINGS, ...RECOVERIES] as const;
@@ -77,7 +79,7 @@ function Cell(props: {
 
 export function SalaryScreen(props: {
   office: Office; employees: Employee[]; employeeId: string | null; daTables: DaTable[];
-  onPick: (id: string) => void; onEmployeeChanged: () => void;
+  onPick: (id: string) => void; onEmployeeChanged: () => void; onOpenRelief?: () => void;
 }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
   const fy = props.office.fy;
@@ -123,6 +125,36 @@ export function SalaryScreen(props: {
     );
   }
 
+  // Named heads under Other / Others (chosen from the admin's list) get their own columns.
+  const chosenHeads = year.otherHeads ?? { earnings: [], recoveries: [] };
+  const adminHeads = otherHeads();
+  type GridCol = { id: string; k: Col; head?: string; side?: HeadSide };
+  const earnCols: GridCol[] = EARNINGS.flatMap<GridCol>((k) => (k === "other" && chosenHeads.earnings.length
+    ? chosenHeads.earnings.map((h) => ({ id: `o:${h}`, k, head: h, side: "earnings" as const }))
+    : [{ id: k, k }]));
+  const recCols: GridCol[] = RECOVERIES.flatMap<GridCol>((k) => (k === "others" && chosenHeads.recoveries.length
+    ? chosenHeads.recoveries.map((h) => ({ id: `r:${h}`, k, head: h, side: "recoveries" as const }))
+    : [{ id: k, k }]));
+  const gridCols = [...earnCols, ...recCols];
+  const cIdx = (c: GridCol) => gridCols.findIndex((x) => x.id === c.id);
+  const valueOf = (m: MonthRow, c: GridCol) => (c.head ? headAmount(m, c.side!, c.head) : m[c.k]);
+  const typeHead = (i: number, c: GridCol, text: string) => {
+    const v = Number(text.replace(/[^0-9.-]/g, ""));
+    change({ ...year, months: year.months.map((m, j) => (j === i ? setHeadAmount(m, c.side!, c.head!, Number.isFinite(v) ? v : 0) : m)) });
+  };
+  const pickHead = (side: HeadSide, h: string) => h && change(setHeads(year, side, [...chosenHeads[side], h]));
+  const dropHead = (side: HeadSide, h: string) => change(setHeads(year, side, chosenHeads[side].filter((x) => x !== h)));
+  const headPicker = (side: HeadSide) => {
+    const left = adminHeads[side].filter((h) => !chosenHeads[side].includes(h));
+    if (!left.length || chosenHeads[side].length >= 3) return null;
+    return (
+      <select className="hsel" value="" onChange={(e) => pickHead(side, e.target.value)} title="Add a head from the list">
+        <option value="">+ Add head</option>
+        {left.map((h) => <option key={h} value={h}>{h}</option>)}
+      </select>
+    );
+  };
+
   const typeCell = (i: number, k: Col, text: string) => {
     const months = year.months.map((m, j) => (j === i ? recalcRow(applyTyped(m, k, text), i, ctx) : m));
     change({ ...year, months });
@@ -133,7 +165,7 @@ export function SalaryScreen(props: {
   };
   const setHraRate = (rate: number) => change(recalcYear({ ...year, hraRate: rate }, { ...ctx, hraRate: rate }, "hra"));
   const fill = (k: Col) => {
-    const c = COLS.indexOf(k);
+    const c = gridCols.findIndex((x) => x.id === k);
     const from = lastFocus.current?.c === c ? lastFocus.current.r : 0;
     change(fillDown(year, k, Math.min(from, 10), ctx));
   };
@@ -212,6 +244,9 @@ export function SalaryScreen(props: {
             <span className={`chip ${emp.regime}`}>{emp.regime === "new" ? "New regime" : "Old regime"}</span>
           </div>
           <span style={{ flex: 1 }} />
+          {props.onOpenRelief && (rowEarnings(year.arrears) > 0 || (year.arrearYears?.length ?? 0) > 0) && (
+            <button className="secondary" title="Arrears were paid this year: work out relief u/s 89(1)" onClick={props.onOpenRelief}>Form 10E</button>
+          )}
           <button className="danger" onClick={clearAll} title="Clear all months, arrears and lump sums of this year">Clear all</button>
         </div>
         {navBar}
@@ -225,13 +260,17 @@ export function SalaryScreen(props: {
             <thead>
               <tr className="grp">
                 <th className="stick"></th>
-                <th colSpan={EARNINGS.length + 1} className="g-earn">Earnings</th>
-                <th colSpan={RECOVERIES.length + 1} className="g-rec">Recoveries</th>
+                <th colSpan={earnCols.length + 1} className="g-earn">Earnings</th>
+                <th colSpan={recCols.length + 1} className="g-rec">Recoveries</th>
                 <th colSpan={2}></th>
               </tr>
               <tr>
                 <th className="stick">Month</th>
-                {EARNINGS.map((k) => <ColHead key={k} k={k} onFill={() => fill(k)}>
+                {earnCols.map(({ id, k, head, side }) => head ? (
+                  <HeadCol key={id} name={head} earn onFill={() => change(fillHeadDown(year, side!, head, Math.min(lastFocus.current?.c === gridCols.findIndex((x) => x.id === id) ? lastFocus.current.r : 0, 10)))}
+                    onRemove={() => dropHead(side!, head)}>{head === chosenHeads.earnings[chosenHeads.earnings.length - 1] && headPicker("earnings")}</HeadCol>
+                ) : <ColHead key={k} k={k} onFill={() => fill(k)}>
+                  {k === "other" && headPicker("earnings")}
                   {k === "da" && (
                     <select className="hsel" value={daScaleIdx} onChange={(e) => setDaScale(Number(e.target.value))} title="DA rate for all months">
                       {scales.map((s, i) => <option key={i} value={i}>{s.name} ({rateRange(s.rates)})</option>)}
@@ -246,7 +285,10 @@ export function SalaryScreen(props: {
                   )}
                 </ColHead>)}
                 <th className="num tot">Gross</th>
-                {RECOVERIES.map((k) => <ColHead key={k} k={k} onFill={() => fill(k)} />)}
+                {recCols.map(({ id, k, head, side }) => head ? (
+                  <HeadCol key={id} name={head} onFill={() => change(fillHeadDown(year, side!, head, Math.min(lastFocus.current?.c === gridCols.findIndex((x) => x.id === id) ? lastFocus.current.r : 0, 10)))}
+                    onRemove={() => dropHead(side!, head)}>{head === chosenHeads.recoveries[chosenHeads.recoveries.length - 1] && headPicker("recoveries")}</HeadCol>
+                ) : <ColHead key={k} k={k} onFill={() => fill(k)}>{k === "others" && headPicker("recoveries")}</ColHead>)}
                 <th className="num tot">Total</th>
                 <th className="num tot">Net</th>
                 <th></th>
@@ -256,14 +298,14 @@ export function SalaryScreen(props: {
               {year.months.map((m, i) => (
                 <tr key={i}>
                   <td className="stick mon">{monthName(i)}</td>
-                  {EARNINGS.map((k) => (
-                    <td key={k}><Cell grid="m" r={i} c={COLS.indexOf(k)} value={m[k]} editText={editText(m, k)} badge={badge(m, k)}
-                      onText={(t) => typeCell(i, k, t)} onFocus={() => (lastFocus.current = { r: i, c: COLS.indexOf(k) })} /></td>
+                  {earnCols.map((c) => (
+                    <td key={c.id}><Cell grid="m" r={i} c={cIdx(c)} value={valueOf(m, c)} editText={c.head ? undefined : editText(m, c.k)} badge={c.head ? undefined : badge(m, c.k)}
+                      onText={(t) => (c.head ? typeHead(i, c, t) : typeCell(i, c.k, t))} onFocus={() => (lastFocus.current = { r: i, c: cIdx(c) })} /></td>
                   ))}
                   <td className="num tot">{earn(m)}</td>
-                  {RECOVERIES.map((k) => (
-                    <td key={k}><Cell grid="m" r={i} c={COLS.indexOf(k)} value={m[k]}
-                      onText={(t) => typeCell(i, k, t)} onFocus={() => (lastFocus.current = { r: i, c: COLS.indexOf(k) })} /></td>
+                  {recCols.map((c) => (
+                    <td key={c.id}><Cell grid="m" r={i} c={cIdx(c)} value={valueOf(m, c)}
+                      onText={(t) => (c.head ? typeHead(i, c, t) : typeCell(i, c.k, t))} onFocus={() => (lastFocus.current = { r: i, c: cIdx(c) })} /></td>
                   ))}
                   <td className="num tot">{rec(m)}</td>
                   <td className="num tot">{net(m)}</td>
@@ -272,9 +314,9 @@ export function SalaryScreen(props: {
               ))}
               <tr className="arr-row">
                 <td className="stick mon">Arrears</td>
-                {EARNINGS.map((k) => <td key={k} className="num">{inr(year.arrears[k])}</td>)}
+                {earnCols.map((c) => <td key={c.id} className="num">{c.head ? (c.head === chosenHeads.earnings[0] ? inr(year.arrears.other) : "") : inr(year.arrears[c.k])}</td>)}
                 <td className="num tot">{earn(year.arrears)}</td>
-                {RECOVERIES.map((k) => <td key={k} className="num">{inr(year.arrears[k])}</td>)}
+                {recCols.map((c) => <td key={c.id} className="num">{c.head ? (c.head === chosenHeads.recoveries[0] ? inr(year.arrears.others) : "") : inr(year.arrears[c.k])}</td>)}
                 <td className="num tot">{rec(year.arrears)}</td>
                 <td className="num tot">{net(year.arrears)}</td>
                 <td></td>
@@ -282,9 +324,9 @@ export function SalaryScreen(props: {
               {totals && (
                 <tr className="total">
                   <td className="stick">Total</td>
-                  {EARNINGS.map((k) => <td key={k}>{inr(totals.earnings[k] ?? 0)}</td>)}
+                  {earnCols.map((c) => <td key={c.id}>{inr(c.head ? year.months.reduce((a, m) => a + headAmount(m, "earnings", c.head!), 0) + (c.head === chosenHeads.earnings[0] ? year.arrears.other : 0) : totals.earnings[c.k] ?? 0)}</td>)}
                   <td>{inr(EARNINGS.reduce((s, k) => s + (totals.earnings[k] ?? 0), 0))}</td>
-                  {RECOVERIES.map((k) => <td key={k}>{inr(totals.recoveries[k])}</td>)}
+                  {recCols.map((c) => <td key={c.id}>{inr(c.head ? year.months.reduce((a, m) => a + headAmount(m, "recoveries", c.head!), 0) + (c.head === chosenHeads.recoveries[0] ? year.arrears.others : 0) : totals.recoveries[c.k as typeof RECOVERIES[number]])}</td>)}
                   <td>{inr(RECOVERIES.reduce((s, k) => s + totals.recoveries[k], 0))}</td>
                   <td>{inr(EARNINGS.reduce((s, k) => s + (totals.earnings[k] ?? 0), 0) - RECOVERIES.reduce((s, k) => s + totals.recoveries[k], 0))}</td>
                   <td></td>
@@ -385,6 +427,19 @@ export function SalaryScreen(props: {
 function rateRange(rates: number[]) {
   const lo = Math.min(...rates), hi = Math.max(...rates);
   return lo === hi ? pct(lo) : `${pct(lo)}–${pct(hi)}`;
+}
+
+function HeadCol(props: { name: string; earn?: boolean; onFill: () => void; onRemove: () => void; children?: React.ReactNode }) {
+  return (
+    <th className={`num ${props.earn ? "h-earn" : "h-rec"} h-named`}>
+      <div className="ch">
+        <span title={props.earn ? "Under Other earnings" : "Under Others recoveries"}>{props.name}</span>
+        <button className="fill" title={`Fill ${props.name} down`} onClick={props.onFill}>↓</button>
+        <button className="fill x" title={`Remove ${props.name}`} onClick={props.onRemove}>×</button>
+      </div>
+      {props.children}
+    </th>
+  );
 }
 
 function ColHead(props: { k: Col; onFill: () => void; children?: React.ReactNode }) {

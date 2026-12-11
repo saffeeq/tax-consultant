@@ -1,6 +1,6 @@
 import type { Regime, Relief89Result } from "@tax-consultant/engine";
 import { printPage } from "../platform";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { amt, form10E, yearLabel } from "../format";
 import { useSalaryYear } from "../hooks/useSalaryYear";
 import type { ArrearEntry, Employee, Office } from "../model";
@@ -14,6 +14,8 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
   const fy = props.office.fy;
   const { year, status, change } = useSalaryYear(emp, fy);
   const yearOptions = useMemo(() => arrearYearOptions(fy), [fy]);
+  const [capped, setCapped] = useState<{ row: number; left: number } | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
 
   const result = useMemo(() => {
     if (!emp || !year) return null;
@@ -43,7 +45,19 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
   const nextFy = [...yearOptions].reverse().find((y) => !used.has(y));
   const arrearsEntered = rows.reduce((s, r) => s + r.arrears, 0);
   const arrearsInSalary = rowEarnings(year.arrears);
-  const relief = result && "relief" in result ? result.relief : null;
+  const remaining = arrearsInSalary - arrearsEntered;
+  const over = arrearsEntered > arrearsInSalary;
+  // Arrears spread over earlier years can never be more than the arrears entered in the Salary tab.
+  const relief = result && "relief" in result && !over ? result.relief : null;
+  const leftFor = (i: number) => Math.max(0, arrearsInSalary - (arrearsEntered - (rows[i]?.arrears ?? 0)));
+  const setArrears = (i: number, v: number) => {
+    const max = leftFor(i);
+    if (v > max) {
+      setCapped({ row: i, left: max });
+      v = max;
+    } else setCapped(null);
+    setRow(i, { arrears: v });
+  };
 
   return (
     <>
@@ -56,9 +70,16 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
         </div>
         {result && "error" in result && <Message text={result.error} error />}
         <p className="muted">
-          Enter each earlier year the arrears relate to, with that year's total income as originally assessed (without these arrears).
-          The arrears are already part of this year's salary (Salary tab, Arrears row: {amt(arrearsInSalary)}).
+          Add each earlier year the arrears relate to, one by one, with that year's total income as originally assessed (without these arrears).
+          The arrears spread over the years cannot be more than the arrears entered in the Salary tab.
         </p>
+        <div className={`arrear-meter${over ? " bad" : remaining === 0 && arrearsInSalary > 0 ? " done" : ""}`}>
+          <div><span>Arrears in salary</span><b>{amt(arrearsInSalary)}</b></div>
+          <div><span>Spread over earlier years</span><b>{amt(arrearsEntered)}</b></div>
+          <div><span>Still to spread</span><b>{amt(Math.max(0, remaining))}</b></div>
+        </div>
+        {arrearsInSalary === 0 && <Message text="No arrears are entered for this year. Enter the arrears in the Salary tab first; then they can be spread over earlier years here." error />}
+        {over && <Message text={`The arrears spread here (${amt(arrearsEntered)}) are more than the arrears in salary (${amt(arrearsInSalary)}). Reduce them by ${amt(-remaining)}; until then Form 10E cannot be prepared.`} error />}
         <table>
           <thead>
             <tr><th>Financial year</th><th>Regime</th><th className="num">Total income of that year</th><th className="num">Arrears for that year</th><th></th></tr>
@@ -80,7 +101,16 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
                   </select>
                 </td>
                 <td><Money value={r.totalIncome} onChange={(v) => setRow(i, { totalIncome: v })} /></td>
-                <td><Money value={r.arrears} onChange={(v) => setRow(i, { arrears: v })} /></td>
+                <td className="arrear-cell" onFocus={() => setFocus(i)} onBlur={() => { setFocus(null); setCapped(null); }}>
+                  <Money value={r.arrears} onChange={(v) => setArrears(i, v)} />
+                  {focus === i && (
+                    <div className={`arrear-pop${capped?.row === i ? " bad" : ""}`}>
+                      {capped?.row === i
+                        ? <>Only {amt(capped.left)} is left to spread. The amount was set to {amt(capped.left)}.</>
+                        : <>Left to spread after this year: <b>{amt(leftFor(i) - r.arrears)}</b></>}
+                    </div>
+                  )}
+                </td>
                 <td><button className="link" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button></td>
               </tr>
             ))}
@@ -91,14 +121,15 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
           </tbody>
         </table>
         <div className="row">
-          <button className="secondary" disabled={!nextFy} onClick={() => setRows([...rows, { fy: nextFy!, regime: defaultRegime(nextFy!), totalIncome: 0, arrears: 0 }].sort((a, b) => a.fy.localeCompare(b.fy)))}>
-            Add a year
+          <button className="secondary" disabled={!nextFy || remaining <= 0} title={remaining <= 0 ? "All the arrears are spread already" : ""}
+            onClick={() => setRows([...rows, { fy: nextFy!, regime: defaultRegime(nextFy!), totalIncome: 0, arrears: Math.max(0, remaining) }].sort((a, b) => a.fy.localeCompare(b.fy)))}>
+            + Add a year
           </button>
+          {remaining > 0 && rows.length > 0 && <span className="muted">{amt(remaining)} still to spread: add another year.</span>}
         </div>
-        {arrearsEntered > 0 && arrearsEntered !== arrearsInSalary && (
+        {arrearsEntered > 0 && remaining > 0 && (
           <p className="banner" style={{ marginTop: 12 }}>
-            The arrears entered here ({amt(arrearsEntered)}) differ from the Arrears row in the Salary tab ({amt(arrearsInSalary)}).
-            Check both; the statement uses the Salary tab for income.
+            {amt(remaining)} of the arrears in salary is not spread over any earlier year yet. Form 10E counts only the arrears spread here.
           </p>
         )}
       </div>
@@ -168,27 +199,81 @@ function AnnexureTables({ r }: { r: Relief89Result }) {
   );
 }
 
-function ReliefPrint({ office, emp, r }: { office: Office; emp: Employee; r: Relief89Result }) {
+export function ReliefPrint({ office, emp, r }: { office: Office; emp: Employee; r: Relief89Result }) {
+  const neu = office.fy >= "2026-27";
+  const items: [string, number][] = [
+    ["Total income (excluding salary received in arrears or advance)", r.item1IncomeExcludingArrears],
+    ["Salary received in arrears or advance", r.item2Arrears],
+    ["Total income (as increased by salary received in arrears or advance) [1 + 2]", r.item3IncreasedIncome],
+    ["Tax on total income [as per item 3]", r.item4TaxOnIncreased],
+    ["Tax on total income [as per item 1]", r.item5TaxOnIncome],
+    ["Tax on salary received in arrears or advance [4 − 5]", r.item6TaxOnArrears],
+    ["Tax computed in accordance with Table A [total of column 7]", r.item7TableATotal],
+    ["Relief under section 89(1) [6 − 7]", r.item8Relief],
+  ];
   return (
-    <div className="print-page">
-      <h2 className="c">{form10E(office.fy).toUpperCase()}</h2>
-      <p className="c">Statement of particulars for claiming relief under section 89(1) for {yearLabel(office.fy)}</p>
-      <table className="info">
+    <div className="print-page f10e">
+      <div className="f10e-head">
+        <div className="f10e-title">{neu ? "FORM NO. 39" : "FORM NO. 10E"}</div>
+        {!neu && <div className="f10e-rule">[See rule 21AA]</div>}
+        <div className="f10e-sub">Form for furnishing particulars of income for claiming relief under section 89(1) when salary is paid in arrears or in advance</div>
+        <div className="f10e-year">{yearLabel(office.fy)}</div>
+      </div>
+
+      <table className="f10e-info">
         <tbody>
-          <tr><td>Name and address of the employee</td><td>{emp.name}, {emp.designation}, {office.name}{office.place ? `, ${office.place}` : ""}</td></tr>
-          <tr><td>Permanent Account Number</td><td>{emp.pan}</td></tr>
-          <tr><td>Residential status</td><td>Resident</td></tr>
-          <tr><td>Salary received in arrears or advance</td><td>{amt(r.item2Arrears)}</td></tr>
+          <tr><th>1. Name and address of the employee</th><td>{emp.name}{emp.designation ? `, ${emp.designation}` : ""}<br />{office.name}{office.place ? `, ${office.place}` : ""}</td></tr>
+          <tr><th>2. Permanent Account Number (PAN)</th><td className="mono">{emp.pan}</td></tr>
+          <tr><th>3. Residential status</th><td>Resident</td></tr>
+          <tr><th>4. Salary received in arrears or advance</th><td><b>Rs. {amt(r.item2Arrears)}</b></td></tr>
         </tbody>
       </table>
-      <AnnexureTables r={r} />
-      <h2>Verification</h2>
-      <p>
-        I, {emp.name}, do hereby declare that what is stated above is true to the best of my knowledge and belief.
-      </p>
-      <div className="sign">
-        <div>Place:<br />Date:</div>
-        <div className="r">Signature of the employee</div>
+
+      <div className="f10e-sec">Annexure I <span>Arrears or advance salary</span></div>
+      <table className="f10e-ann">
+        <tbody>
+          {items.map(([l, v], i) => (
+            <tr key={i} className={i === 7 ? "relief" : undefined}>
+              <td className="n">{i + 1}.</td><td>{l}</td><td className="num">{amt(v)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="f10e-sec">Table A <span>See item 7 of Annexure I</span></div>
+      <table className="f10e-ta">
+        <thead>
+          <tr>
+            <th>Previous year(s)</th><th>Total income of the relevant previous year</th>
+            <th>Salary received in arrears relating to the relevant previous year</th>
+            <th>Total income as increased [2 + 3]</th><th>Tax on total income [as per 2]</th>
+            <th>Tax on total income [as per 4]</th><th>Difference [6 − 5]</th>
+          </tr>
+          <tr className="cols">{[1, 2, 3, 4, 5, 6, 7].map((n) => <th key={n}>({n})</th>)}</tr>
+        </thead>
+        <tbody>
+          {r.tableA.map((t) => (
+            <tr key={t.fy}>
+              <td>{t.fy}{t.regime === "new" ? " (new)" : ""}</td>
+              <td className="num">{amt(t.totalIncome)}</td><td className="num">{amt(t.arrears)}</td>
+              <td className="num">{amt(t.increasedIncome)}</td><td className="num">{amt(t.taxWithout)}</td>
+              <td className="num">{amt(t.taxWith)}</td><td className="num">{amt(t.difference)}</td>
+            </tr>
+          ))}
+          <tr className="total">
+            <td>Total</td><td></td><td className="num">{amt(r.item2Arrears)}</td><td></td><td></td><td></td>
+            <td className="num">{amt(r.item7TableATotal)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div className="f10e-sec">Verification</div>
+      <div className="f10e-ver">
+        <p>I, <b>{emp.name}</b>, do hereby declare that what is stated above is true to the best of my knowledge and belief.</p>
+        <div className="f10e-sign">
+          <div>Place: {office.place}<br />Date:</div>
+          <div className="line">Signature of the employee</div>
+        </div>
       </div>
     </div>
   );

@@ -48,6 +48,7 @@ export function validateRulePack(pack: unknown): string[] {
     checkRegime(`${fy} old`, y.old);
     if (y.new) checkRegime(`${fy} new`, y.new);
   }
+  if (p.app !== undefined) checkApp(p.app, errors);
   if (errors.length) return errors;
 
   // Every year and regime must compute without errors at a range of incomes.
@@ -64,6 +65,28 @@ export function validateRulePack(pack: unknown): string[] {
     }
   }
   return errors;
+}
+
+function checkApp(app: unknown, errors: string[]) {
+  const a = app as NonNullable<RulePack["app"]>;
+  if (!a || typeof a !== "object") return void errors.push("app settings must be an object.");
+  if (a.reports !== undefined) for (const [k, v] of Object.entries(a.reports)) if (typeof v !== "boolean") errors.push(`app.reports.${k} must be true or false.`);
+  for (const t of a.daTables ?? []) {
+    if (!t.state || typeof t.state !== "string") errors.push("A DA table has no state.");
+    for (const [fy, scales] of Object.entries(t.years ?? {})) {
+      if (!/^\d{4}-\d{2}$/.test(fy)) errors.push(`DA ${t.state}: ${fy} is not a year like 2026-27.`);
+      (scales ?? []).forEach((sc, i) => {
+        if (!sc.name) errors.push(`DA ${t.state} ${fy}: scale ${i + 1} has no name.`);
+        if (!Array.isArray(sc.rates) || sc.rates.length !== 12 || sc.rates.some((r) => typeof r !== "number" || r < 0 || r > 5))
+          errors.push(`DA ${t.state} ${fy} ${sc.name}: there must be 12 monthly rates between 0% and 500%.`);
+      });
+    }
+  }
+  if (a.labels !== undefined) for (const [k, v] of Object.entries(a.labels)) if (typeof v !== "string" || v.length > 120) errors.push(`app.labels.${k} must be text of up to 120 letters.`);
+  for (const k of ["otherEarnings", "otherRecoveries"] as const) {
+    const l = a[k];
+    if (l !== undefined && (!Array.isArray(l) || l.some((x) => typeof x !== "string" || !x.trim() || x.length > 40))) errors.push(`app.${k} must be a list of names of up to 40 letters.`);
+  }
 }
 
 export interface RuleChange {
@@ -93,5 +116,22 @@ export function diffRulePacks(before: RulePack | null, after: RulePack): RuleCha
     if (!a || !b) out.push({ fy, path: "", from: a ? "year present" : undefined, to: b ? "year added" : "year removed" });
     else walk(fy, "", a, b);
   }
+  // App settings (reports shown, DA rates, names of heads) are listed under "settings".
+  const walkApp = (path: string, a: unknown, b: unknown) => {
+    if (JSON.stringify(a) === JSON.stringify(b)) return;
+    const isObj = (v: unknown) => v !== null && typeof v === "object" && !Array.isArray(v);
+    if (isObj(a) || isObj(b)) {
+      const keys = new Set([...Object.keys((a as object) ?? {}), ...Object.keys((b as object) ?? {})]);
+      for (const k of keys) walkApp(path ? `${path}.${k}` : k, (a as Record<string, unknown>)?.[k], (b as Record<string, unknown>)?.[k]);
+      return;
+    }
+    out.push({ fy: "settings", path, from: a, to: b });
+  };
+  // DA tables are compared state by state, year by year and scale by scale, so one changed rate shows as one line.
+  const norm = (app?: RulePack["app"]) => app && {
+    ...app,
+    daTables: app.daTables && Object.fromEntries(app.daTables.map((t) => [t.state, Object.fromEntries(Object.entries(t.years).map(([fy, sc]) => [fy, Object.fromEntries(sc.map((x) => [x.name, x.rates.map((r) => `${Math.round(r * 10000) / 100}%`).join(" ")]))]))])),
+  };
+  walkApp("", norm(before?.app), norm(after.app));
   return out;
 }

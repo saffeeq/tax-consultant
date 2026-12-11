@@ -163,3 +163,47 @@ export function clearSalary(year: SalaryYear): SalaryYear {
     deferred: 0, festivalAllowance: 0, leaveSurrender: 0, refundOfExcess: 0, rentPaid: 0,
   };
 }
+
+// ---- Named heads under "Other" earnings and "Others" recoveries (chosen from the admin's list) ----
+
+export type HeadSide = "earnings" | "recoveries";
+const itemsKey = (side: HeadSide) => (side === "earnings" ? "otherItems" : "othersItems");
+const totalKey = (side: HeadSide) => (side === "earnings" ? "other" : "others");
+
+export const headAmount = (r: MonthRow, side: HeadSide, head: string) => r[itemsKey(side)]?.[head] ?? 0;
+
+/** Set one head's amount in a month; the Other / Others total follows. */
+export function setHeadAmount(r: MonthRow, side: HeadSide, head: string, amount: number): MonthRow {
+  const items = { ...r[itemsKey(side)], [head]: amount };
+  return { ...r, [itemsKey(side)]: items, [totalKey(side)]: Object.values(items).reduce((a, b) => a + (b || 0), 0) };
+}
+
+/** Add or remove a head for the year. A removed head's amounts are taken out of the total. */
+export function setHeads(year: SalaryYear, side: HeadSide, heads: string[]): SalaryYear {
+  const keep = new Set(heads);
+  const fix = (r: MonthRow): MonthRow => {
+    const old = r[itemsKey(side)];
+    if (!old && heads.length) {
+      // The first head takes over what was typed in the plain Other / Others column.
+      const first = heads[0]!;
+      return r[totalKey(side)] ? { ...r, [itemsKey(side)]: { [first]: r[totalKey(side)] } } : r;
+    }
+    if (!old) return r;
+    if (!heads.length) {
+      // No named heads any more: the total stays in the plain Other / Others column.
+      const out = { ...r };
+      delete out[itemsKey(side)];
+      return out;
+    }
+    const items = Object.fromEntries(Object.entries(old).filter(([h]) => keep.has(h)));
+    return { ...r, [itemsKey(side)]: items, [totalKey(side)]: Object.values(items).reduce((a, b) => a + (b || 0), 0) };
+  };
+  const cur = year.otherHeads ?? { earnings: [], recoveries: [] };
+  return { ...year, otherHeads: { ...cur, [side]: heads }, months: year.months.map(fix) };
+}
+
+/** Copy one head from a month to the later months. */
+export function fillHeadDown(year: SalaryYear, side: HeadSide, head: string, from: number): SalaryYear {
+  const v = headAmount(year.months[from]!, side, head);
+  return { ...year, months: year.months.map((m, i) => (i > from ? setHeadAmount(m, side, head, v) : m)) };
+}

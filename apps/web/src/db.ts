@@ -1,3 +1,4 @@
+import { getRulePack } from "@tax-consultant/engine";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { bundledDaTables, type DaTable } from "./da";
 import type { Employee, Office, SalaryYear } from "./model";
@@ -57,6 +58,11 @@ export async function leaveQuickDb() {
 
 export const inQuickDb = () => dbName === QUICK_DB;
 
+/** On start: throw away anything left from a quick-mode session that ended by closing the window. */
+export async function discardLeftoverQuickDb() {
+  if (dbName !== QUICK_DB) await deleteQuickDb();
+}
+
 /** For tests: forget the open connection. */
 export function resetDbConnection() {
   dbp = null;
@@ -95,6 +101,13 @@ export const employees = {
 export const salaries = {
   get: async (employeeId: string, fy: string) => (await db()).get("salaries", `${employeeId}:${fy}`),
   put: async (s: SalaryYear) => void (await (await db()).put("salaries", s)),
+  /** Financial years that have salary data for any of these employees. */
+  async yearsFor(ids: string[]) {
+    const d = await db();
+    const years = new Set<string>();
+    for (const id of ids) for (const k of await d.getAllKeysFromIndex("salaries", "byEmployee", id)) years.add(String(k).split(":").pop()!);
+    return [...years].sort();
+  },
   async forEmployees(ids: string[], fy: string) {
     const d = await db();
     return Promise.all(ids.map((id) => d.get("salaries", `${id}:${fy}`)));
@@ -102,10 +115,15 @@ export const salaries = {
 };
 
 export const daTables = {
+  /** DA tables: those built into the app, then any kept on this computer, then the admin's published rates (year by year). */
   async all(): Promise<DaTable[]> {
     const stored = await (await db()).getAll("daTables");
-    const states = new Set(stored.map((t) => t.state));
-    return [...stored, ...bundledDaTables.filter((t) => !states.has(t.state))];
+    const byState = new Map<string, DaTable>();
+    for (const t of [...bundledDaTables, ...stored, ...(getRulePack().app?.daTables ?? [])]) {
+      const prev = byState.get(t.state);
+      byState.set(t.state, { state: t.state, years: { ...prev?.years, ...t.years } });
+    }
+    return [...byState.values()];
   },
   put: async (t: DaTable) => void (await (await db()).put("daTables", t)),
 };

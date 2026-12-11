@@ -1,32 +1,73 @@
 import { useEffect, useState } from "react";
-import { ask, FROM_HERE } from "../platform";
+import { ask, FROM_HERE, printPage } from "../platform";
+import { employeeReport, type EmployeeReport } from "../reports";
+import { Form12BBPrint, Form16Print } from "./FormsPrint";
+import { ReliefPrint } from "./ReliefScreen";
+import { StatementPrint } from "./StatementView";
+import { reportOn } from "../settings";
 import { daScales, type DaTable } from "../da";
-import { employees } from "../db";
+import { employees, salaries } from "../db";
+import { rowEarnings } from "../salary";
 import { newEmployee, PAN_RE, type Employee, type Office } from "../model";
 import { Choice, Message, Text } from "../ui";
 
-export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void }) {
+export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void; onOpenRelief: (e: Employee) => void }) {
   const [list, setList] = useState<Employee[]>([]);
   const [edit, setEdit] = useState<Employee | null>(null);
   const [search, setSearch] = useState("");
   const [msg, setMsg] = useState({ text: "", error: false });
+  // Whether the chosen employee has arrears in the open year: then Form 10E is offered.
+  const [hasArrears, setHasArrears] = useState(false);
+  // The chosen employee's figures for the open year, when salary has been entered: their reports can be printed from here.
+  const [report, setReport] = useState<EmployeeReport | null>(null);
+  const [printing, setPrinting] = useState<PrintKind | null>(null);
   const scales = daScales(props.daTables, props.office.state, props.office.fy);
 
   const load = async () => setList(await employees.forOffice(props.office.id));
   useEffect(() => void load(), [props.office.id]);
 
+  useEffect(() => {
+    setHasArrears(false);
+    setReport(null);
+    if (!edit) return;
+    let live = true;
+    const stored = list.find((x) => x.id === edit.id);
+    salaries.get(edit.id, props.office.fy).then((y) => {
+      if (!live) return;
+      setHasArrears(!!y && (rowEarnings(y.arrears) > 0 || !!y.arrearYears?.length));
+      if (!stored || !y || !y.months.some((m) => m.basic > 0)) return;
+      try {
+        setReport(employeeReport(props.office, stored, y));
+      } catch {
+        setReport(null);
+      }
+    });
+    return () => { live = false; };
+  }, [edit?.id, props.office.fy, list]);
+
+  // Print once the chosen form is on the (hidden) print page.
+  useEffect(() => {
+    if (!printing) return;
+    const t = setTimeout(() => { printPage(); setTimeout(() => setPrinting(null), 1000); }, 50);
+    return () => clearTimeout(t);
+  }, [printing]);
+
   const set = <K extends keyof Employee>(k: K) => (v: Employee[K]) => edit && setEdit({ ...edit, [k]: v });
 
-  async function save() {
-    if (!edit) return;
-    if (!edit.name.trim()) return setMsg({ text: "Enter the employee's name.", error: true });
-    if (edit.pan && !PAN_RE.test(edit.pan)) return setMsg({ text: "PAN should look like ABCDE1234F.", error: true });
-    const dup = list.find((x) => x.pan && x.pan === edit.pan && x.id !== edit.id);
-    if (dup) return setMsg({ text: `PAN ${edit.pan} is already used by ${dup.name}.`, error: true });
+  /** Save the form. With stay, the form stays open (used before moving to the next or previous employee). */
+  async function save(stay = false): Promise<boolean> {
+    if (!edit) return true;
+    const fail = (text: string) => (setMsg({ text, error: true }), false);
+    if (!edit.name.trim()) return fail("Enter the employee's name.");
+    if (!edit.pan) return fail("Enter the PAN. Each employee is identified by PAN.");
+    if (!PAN_RE.test(edit.pan)) return fail("PAN should look like ABCDE1234F.");
+    const dup = list.find((x) => x.pan === edit.pan && x.id !== edit.id);
+    if (dup) return fail(`PAN ${edit.pan} is already used by ${dup.name}. One PAN can belong to only one employee.`);
     await employees.put({ ...edit, name: edit.name.trim().toUpperCase() });
-    setEdit(null);
+    if (!stay) setEdit(null);
     setMsg({ text: "Saved.", error: false });
     await load();
+    return true;
   }
 
   async function remove(e: Employee) {
@@ -36,11 +77,50 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
     await load();
   }
 
+  const neu = props.office.fy >= "2026-27";
   const q = search.toLowerCase();
   const shown = list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.pan.toLowerCase().includes(q) || e.designation.toLowerCase().includes(q));
+  const at = edit ? shown.findIndex((x) => x.id === edit.id) : -1;
+
+  /** Show the next (+1) or previous (-1) employee in the list; changes made in the form are saved first. */
+  async function step(by: 1 | -1) {
+    const target = shown[at + by];
+    if (!edit || !target) return;
+    const stored = list.find((x) => x.id === edit.id);
+    if (stored && JSON.stringify(stored) !== JSON.stringify(edit) && !(await save(true))) return;
+    setMsg({ text: "", error: false });
+    setEdit(target);
+  }
 
   return (
-    <>
+    <div className="split-layout">
+      <div className="box side-list no-print">
+        <div className="side-list-head">
+          <h1>Employees ({list.length})</h1>
+          <button className="secondary" onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>+ Add</button>
+        </div>
+        <input placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="side-items">
+          {edit && !list.some((x) => x.id === edit.id) && (
+            <div className="side-item on"><b>New employee</b><span>Fill in the details and save</span></div>
+          )}
+          {shown.map((e) => (
+            <button key={e.id} className={`side-item${edit?.id === e.id ? " on" : ""}`} onClick={() => { setMsg({ text: "", error: false }); setEdit(e); }}>
+              <b>{e.name}</b>
+              <span>{[e.pan || "No PAN", e.designation].filter(Boolean).join(" · ")}</span>
+            </button>
+          ))}
+          {!shown.length && <p className="muted">{list.length ? "No match." : "No employees yet. Click + Add."}</p>}
+        </div>
+      </div>
+      <div className="no-print">
+      {!edit && (
+        <div className="box">
+          <h1>Employee details</h1>
+          <p className="muted">Choose an employee on the left to see and change their details, or click + Add.</p>
+          <Message {...msg} />
+        </div>
+      )}
       {edit && (
         <div className="box">
           <h1>{list.some((x) => x.id === edit.id) ? "Edit employee" : "Add employee"}</h1>
@@ -76,36 +156,48 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
             <Text label="Left during the year on (dd/mm/yyyy, blank if all year)" value={edit.toDate ?? ""} onChange={set("toDate")} placeholder="dd/mm/yyyy" invalid={!!edit.toDate && !DATE_RE.test(edit.toDate)} />
           </div>
           <div className="row">
-            <button onClick={save}>Save employee</button>
+            <button onClick={() => void save()}>Save employee</button>
             <button className="secondary" onClick={() => setEdit(null)}>Cancel</button>
+            {list.some((x) => x.id === edit.id) && <button className="secondary" onClick={() => props.onOpenSalary(edit)}>Salary</button>}
+            {hasArrears && <button className="secondary" title="This employee has arrears this year" onClick={() => props.onOpenRelief(edit)}>Form 10E</button>}
             {list.some((x) => x.id === edit.id) && <button className="danger" onClick={() => remove(edit)}>Delete</button>}
           </div>
+          <Message {...msg} />
+          {report && (
+            <div className="emp-reports">
+              <h2>Reports for FY {props.office.fy}</h2>
+              <div className="row">
+                {reportOn("statement") && <button className="secondary" onClick={() => setPrinting("statement")}>Statement</button>}
+                {report.result.relief && reportOn("relief") && <button className="secondary" onClick={() => setPrinting("relief")}>{neu ? "Form 39 (10E)" : "Form 10E"}</button>}
+                {reportOn("form16") && <button className="secondary" onClick={() => setPrinting("form16")}>{neu ? "Form 130 (Form 16)" : "Form 16"}</button>}
+                {reportOn("form12bb") && <button className="secondary" onClick={() => setPrinting("form12bb")}>{neu ? "Form 124 (12BB)" : "Form 12BB"}</button>}
+                <button onClick={() => setPrinting("all")}>All forms</button>
+              </div>
+              <p className="muted">Each button opens the print window; choose "Save as PDF" there to keep a file.</p>
+            </div>
+          )}
+          {at >= 0 && (
+            <div className="row step-nav">
+              <button className="secondary" disabled={at <= 0} onClick={() => void step(-1)}>&larr; Previous</button>
+              <span className="muted">{at + 1} of {shown.length}</span>
+              <button className="secondary" disabled={at >= shown.length - 1} onClick={() => void step(1)}>Next &rarr;</button>
+            </div>
+          )}
         </div>
       )}
-      <div className="box">
-        <div className="row" style={{ marginTop: 0 }}>
-          <h1 style={{ margin: 0, flex: 1 }}>Employees ({list.length})</h1>
-          <input style={{ width: 240 }} placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>Add employee</button>
-        </div>
-        <Message {...msg} />
-        <table style={{ marginTop: 12 }}>
-          <thead>
-            <tr><th>Name</th><th>Designation</th><th>PAN</th><th>PEN</th><th>Regime</th><th></th></tr>
-          </thead>
-          <tbody>
-            {shown.map((e) => (
-              <tr key={e.id} className="pick" onClick={() => setEdit(e)}>
-                <td>{e.name}</td><td>{e.designation}</td><td>{e.pan}</td><td>{e.pen}</td><td>{e.regime === "new" ? "New" : "Old"}</td>
-                <td><button className="link" onClick={(ev) => { ev.stopPropagation(); props.onOpenSalary(e); }}>Salary</button></td>
-              </tr>
-            ))}
-            {!shown.length && <tr><td colSpan={6} className="muted">No employees yet. Click Add employee.</td></tr>}
-          </tbody>
-        </table>
       </div>
-    </>
+      {report && printing && (
+        <div className="print-only">
+          {(printing === "statement" || (printing === "all" && reportOn("statement"))) && <StatementPrint office={props.office} emp={report.emp} s={report.s} regime={report.result.regime} />}
+          {(printing === "relief" || (printing === "all" && reportOn("relief"))) && report.result.relief && <ReliefPrint office={props.office} emp={report.emp} r={report.result.relief} />}
+          {(printing === "form16" || (printing === "all" && reportOn("form16"))) && <Form16Print office={props.office} r={report} />}
+          {(printing === "form12bb" || (printing === "all" && reportOn("form12bb"))) && <Form12BBPrint office={props.office} r={report} />}
+        </div>
+      )}
+    </div>
   );
 }
+
+type PrintKind = "statement" | "relief" | "form16" | "form12bb" | "all";
 
 const DATE_RE = /^\d{2}\/\d{2}\/\d{4}$/;

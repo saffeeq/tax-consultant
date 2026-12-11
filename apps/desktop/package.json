@@ -1,6 +1,6 @@
 {
   "name": "@tax-consultant/desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "web": "pnpm --filter @tax-consultant/web exec vite build --base ./ --outDir ../desktop/web-dist --emptyOutDir",
