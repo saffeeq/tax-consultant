@@ -29,7 +29,7 @@ pnpm install
 pnpm --filter @tax-consultant/server package
 ```
 
-This creates `apps/server/deploy/`. Zip its contents.
+This builds the server and the web app into `apps/server/deploy/` (the web app goes in `public/app`). Zip its contents.
 
 ## 5. Create the Node.js app
 
@@ -49,7 +49,7 @@ This creates `apps/server/deploy/`. Zip its contents.
 ## 6. Check it
 
 - `https://tax.keralaservice.org/api/health` shows `{"ok":true}`.
-- `https://tax.keralaservice.org/` shows the sign-in page. Create your account with the admin email.
+- `https://tax.keralaservice.org/` opens the web app at `/app/`. Create your account there with the admin email.
 - `https://tax.keralaservice.org/admin.html` shows the user count.
 - Use **Forgot password?** and check that the email arrives.
 - On the admin page, publish `packages/engine/rules/tax-rules.json`; then
@@ -57,7 +57,7 @@ This creates `apps/server/deploy/`. Zip its contents.
 
 ## Updating later
 
-Run step 4 again, upload and replace `dist/` and `public/`, then **Restart** the app in Setup Node.js App.
+Run step 4 again, upload and replace `dist/` and `public/` (which includes the web app), then **Restart** the app in Setup Node.js App.
 The database keeps all accounts.
 
 ## What the server stores

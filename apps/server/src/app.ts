@@ -201,7 +201,10 @@ export function createApp(deps: AppDeps) {
   app.use("/api", api);
 
   const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
+  // The web app is built into public/app (see scripts-package.mjs); the site's front page opens it.
+  app.get("/", (_req, res) => res.redirect("/app/"));
   app.use(express.static(publicDir, { extensions: ["html"] }));
+  app.get("/app/*", (_req, res, next) => res.sendFile(path.join(publicDir, "app", "index.html"), (err) => err && next()));
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error(err);

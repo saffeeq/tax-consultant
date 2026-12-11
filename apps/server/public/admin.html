@@ -72,7 +72,7 @@ $("publish").addEventListener("click", async () => {
     show(msg, `Published rule pack ${r.rulesVersion}.`); await load();
   } catch (err) { show(msg, err.message, true); }
 });
-if (!token) show(msg, "Please sign in first on the main page.", true);
+if (!token) show(msg, "Please sign in first at /app/, then open this page again.", true);
 else load().catch((e) => show(msg, e.message, true));
 </script>
 </body>

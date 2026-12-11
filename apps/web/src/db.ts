@@ -1,0 +1,81 @@
+import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { bundledDaTables, type DaTable } from "./da";
+import type { Employee, Office, SalaryYear } from "./model";
+
+interface TaxDB extends DBSchema {
+  offices: { key: string; value: Office };
+  employees: { key: string; value: Employee; indexes: { byOffice: string } };
+  salaries: { key: string; value: SalaryYear; indexes: { byEmployee: string } };
+  daTables: { key: string; value: DaTable };
+  meta: { key: string; value: { key: string; value: unknown } };
+}
+
+const DB_NAME = "tax-consultant";
+let dbp: Promise<IDBPDatabase<TaxDB>> | null = null;
+
+export function db() {
+  dbp ??= openDB<TaxDB>(DB_NAME, 1, {
+    upgrade(d) {
+      d.createObjectStore("offices", { keyPath: "id" });
+      d.createObjectStore("employees", { keyPath: "id" }).createIndex("byOffice", "officeId");
+      d.createObjectStore("salaries", { keyPath: "id" }).createIndex("byEmployee", "employeeId");
+      d.createObjectStore("daTables", { keyPath: "state" });
+      d.createObjectStore("meta", { keyPath: "key" });
+    },
+  });
+  return dbp;
+}
+
+/** For tests: forget the open connection. */
+export function resetDbConnection() {
+  dbp = null;
+}
+
+export const offices = {
+  all: async () => (await db()).getAll("offices"),
+  get: async (id: string) => (await db()).get("offices", id),
+  put: async (o: Office) => void (await (await db()).put("offices", o)),
+  async remove(id: string) {
+    const d = await db();
+    const emps = await d.getAllFromIndex("employees", "byOffice", id);
+    const tx = d.transaction(["offices", "employees", "salaries"], "readwrite");
+    for (const e of emps) {
+      for (const k of await tx.objectStore("salaries").index("byEmployee").getAllKeys(e.id)) await tx.objectStore("salaries").delete(k);
+      await tx.objectStore("employees").delete(e.id);
+    }
+    await tx.objectStore("offices").delete(id);
+    await tx.done;
+  },
+};
+
+export const employees = {
+  forOffice: async (officeId: string) =>
+    (await (await db()).getAllFromIndex("employees", "byOffice", officeId)).sort((a, b) => a.name.localeCompare(b.name)),
+  put: async (e: Employee) => void (await (await db()).put("employees", e)),
+  async remove(id: string) {
+    const d = await db();
+    const tx = d.transaction(["employees", "salaries"], "readwrite");
+    for (const k of await tx.objectStore("salaries").index("byEmployee").getAllKeys(id)) await tx.objectStore("salaries").delete(k);
+    await tx.objectStore("employees").delete(id);
+    await tx.done;
+  },
+};
+
+export const salaries = {
+  get: async (employeeId: string, fy: string) => (await db()).get("salaries", `${employeeId}:${fy}`),
+  put: async (s: SalaryYear) => void (await (await db()).put("salaries", s)),
+};
+
+export const daTables = {
+  async all(): Promise<DaTable[]> {
+    const stored = await (await db()).getAll("daTables");
+    const states = new Set(stored.map((t) => t.state));
+    return [...stored, ...bundledDaTables.filter((t) => !states.has(t.state))];
+  },
+  put: async (t: DaTable) => void (await (await db()).put("daTables", t)),
+};
+
+export const meta = {
+  get: async <T,>(key: string) => (await (await db()).get("meta", key))?.value as T | undefined,
+  set: async (key: string, value: unknown) => void (await (await db()).put("meta", { key, value })),
+};
