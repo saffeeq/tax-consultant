@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { auth, session, type SessionUser } from "../api";
 import { Message, Text } from "../ui";
 import { DOWNLOAD_PAGE, isDesktop, openExternal } from "../platform";
@@ -79,14 +79,29 @@ export function Login({ onSignedIn, onQuick }: { onSignedIn: (u: SessionUser) =>
   );
 }
 
-/** The title: TAX on black letter tiles, then CONSULTANT with "Unlimited" in thin script below it, together as tall as the tiles. */
+/** The title: TAX on black letter tiles, then CONSULTANT with "Unlimited" in script below it, as wide as CONSULTANT. Together they are as tall as the tiles. */
 export function Logo({ small }: { small?: boolean }) {
+  const top = useRef<HTMLSpanElement>(null);
+  const low = useRef<HTMLSpanElement>(null);
+  // Stretch "Unlimited" sideways to the width of CONSULTANT (after the fonts have loaded).
+  useLayoutEffect(() => {
+    const fit = () => {
+      if (!top.current || !low.current) return;
+      low.current.style.transform = "none";
+      const ratio = top.current.offsetWidth / Math.max(1, low.current.offsetWidth);
+      low.current.style.transform = `scaleX(${ratio})`;
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
   return (
     <div className={small ? "logo small" : "logo"} role="img" aria-label="Tax Consultant Unlimited">
       <span className="tiles">{["T", "A", "X"].map((c) => <span key={c} className="tile">{c}</span>)}</span>
       <span className="words">
-        <span className="consultant">CONSULTANT</span>
-        <span className="unlimited">Unlimited</span>
+        <span className="consultant" ref={top}>CONSULTANT</span>
+        <span className="unlimited" ref={low}>Unlimited</span>
       </span>
     </div>
   );

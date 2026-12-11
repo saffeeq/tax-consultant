@@ -109,16 +109,16 @@ a.login-extra.download b { color:#0369a1; font-size:15px; }
   }
 header.top .logo.small { margin-right:4px; }
 
-.logo .words { display:flex; flex-direction:column; justify-content:space-between; height:44px; }
+.logo .words { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; height:44px; }
 .logo .consultant { font:700 26px/26px "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing:2px; color:#1d6fd6; }
-.logo .unlimited { font:400 23px/16px "Great Vibes", cursive; color:#1f2937; padding-left:2px; }
+.logo .unlimited { font:600 22px/17px "Dancing Script", cursive; color:#1f2937; transform-origin:left center; white-space:nowrap; }
 .logo.small .words { height:22px; }
 .logo.small .consultant { font-size:13px; line-height:13px; letter-spacing:1px; color:#e0f2fe; }
-.logo.small .unlimited { font-size:12px; line-height:9px; color:#bae6fd; }
+.logo.small .unlimited { font-size:10px; line-height:9px; color:#bae6fd; }
 @media (max-width: 480px) {
   .logo .words { height:32px; }
   .logo .consultant { font-size:19px; line-height:19px; }
-  .logo .unlimited { font-size:17px; line-height:12px; }
+  .logo .unlimited { font-size:14px; line-height:12px; }
 }
 
 /* Financial year on the top bar, visible on every tab */
