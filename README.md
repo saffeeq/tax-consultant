@@ -11,6 +11,7 @@ Android apps.
 | --- | --- |
 | `packages/engine` | The calculation engine: tax for any year FY 2000-01 to 2026-27, annual statement, 10E relief |
 | `apps/server` | Login, email password reset, user count, rule pack publishing (Node.js + MySQL). Stores no tax data. See `apps/server/DEPLOY.md` |
+| `apps/web` | The web app (served at `/app/`): office, employees, monthly salary entry with DA fill, quick tax estimate. All tax data stays in the browser (IndexedDB) with backup/restore to a file |
 
 ## Tax rules
 

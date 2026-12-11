@@ -1,0 +1,100 @@
+import { useEffect, useState } from "react";
+import { daScales, type DaTable } from "../da";
+import { employees } from "../db";
+import { newEmployee, PAN_RE, type Employee, type Office } from "../model";
+import { Choice, Message, Text } from "../ui";
+
+export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void }) {
+  const [list, setList] = useState<Employee[]>([]);
+  const [edit, setEdit] = useState<Employee | null>(null);
+  const [search, setSearch] = useState("");
+  const [msg, setMsg] = useState({ text: "", error: false });
+  const scales = daScales(props.daTables, props.office.state, props.office.fy);
+
+  const load = async () => setList(await employees.forOffice(props.office.id));
+  useEffect(() => void load(), [props.office.id]);
+
+  const set = <K extends keyof Employee>(k: K) => (v: Employee[K]) => edit && setEdit({ ...edit, [k]: v });
+
+  async function save() {
+    if (!edit) return;
+    if (!edit.name.trim()) return setMsg({ text: "Enter the employee's name.", error: true });
+    if (edit.pan && !PAN_RE.test(edit.pan)) return setMsg({ text: "PAN should look like ABCDE1234F.", error: true });
+    const dup = list.find((x) => x.pan && x.pan === edit.pan && x.id !== edit.id);
+    if (dup) return setMsg({ text: `PAN ${edit.pan} is already used by ${dup.name}.`, error: true });
+    await employees.put({ ...edit, name: edit.name.trim().toUpperCase() });
+    setEdit(null);
+    setMsg({ text: "Saved.", error: false });
+    await load();
+  }
+
+  async function remove(e: Employee) {
+    if (!window.confirm(`Delete ${e.name} and their salary data from this browser?`)) return;
+    await employees.remove(e.id);
+    setEdit(null);
+    await load();
+  }
+
+  const q = search.toLowerCase();
+  const shown = list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.pan.toLowerCase().includes(q) || e.designation.toLowerCase().includes(q));
+
+  return (
+    <>
+      {edit && (
+        <div className="box">
+          <h1>{list.some((x) => x.id === edit.id) ? "Edit employee" : "Add employee"}</h1>
+          <div className="grid2">
+            <Text label="Name" value={edit.name} onChange={set("name")} upper />
+            <Text label="Designation" value={edit.designation} onChange={set("designation")} />
+            <Text label="PAN" value={edit.pan} onChange={set("pan")} upper invalid={!!edit.pan && !PAN_RE.test(edit.pan)} />
+            <Text label="PEN" value={edit.pen} onChange={set("pen")} />
+            <Text label="Father's name" value={edit.fatherName} onChange={set("fatherName")} />
+            <Choice label="Gender" value={edit.gender} options={[["male", "Male"], ["female", "Female"]]} onChange={set("gender")} />
+            <Choice
+              label="Age category"
+              value={edit.category}
+              options={[["general", "Below 60"], ["senior", "Senior citizen (60 to 79)"], ["superSenior", "Super senior (80 and above)"]]}
+              onChange={set("category")}
+            />
+            <Choice label="Tax regime" value={edit.regime} options={[["new", "New regime"], ["old", "Old regime"]]} onChange={set("regime")} />
+            <Choice label="Residence" value={edit.residence} options={[["owned", "Own house"], ["rented", "Rented house"]]} onChange={set("residence")} />
+            <Choice label="City" value={edit.metro ? "metro" : "non"} options={[["non", "Non-metro"], ["metro", "Metro"]]} onChange={(v) => set("metro")(v === "metro")} />
+            <Choice
+              label="DA scale"
+              value={String(edit.daScale)}
+              options={(scales.length ? scales : [{ name: "Scale 1" }]).map((s, i) => [String(i), s.name] as [string, string])}
+              onChange={(v) => set("daScale")(Number(v))}
+            />
+          </div>
+          <div className="row">
+            <button onClick={save}>Save employee</button>
+            <button className="secondary" onClick={() => setEdit(null)}>Cancel</button>
+            {list.some((x) => x.id === edit.id) && <button className="danger" onClick={() => remove(edit)}>Delete</button>}
+          </div>
+        </div>
+      )}
+      <div className="box">
+        <div className="row" style={{ marginTop: 0 }}>
+          <h1 style={{ margin: 0, flex: 1 }}>Employees ({list.length})</h1>
+          <input style={{ width: 240 }} placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>Add employee</button>
+        </div>
+        <Message {...msg} />
+        <table style={{ marginTop: 12 }}>
+          <thead>
+            <tr><th>Name</th><th>Designation</th><th>PAN</th><th>PEN</th><th>Regime</th><th></th></tr>
+          </thead>
+          <tbody>
+            {shown.map((e) => (
+              <tr key={e.id} className="pick" onClick={() => setEdit(e)}>
+                <td>{e.name}</td><td>{e.designation}</td><td>{e.pan}</td><td>{e.pen}</td><td>{e.regime === "new" ? "New" : "Old"}</td>
+                <td><button className="link" onClick={(ev) => { ev.stopPropagation(); props.onOpenSalary(e); }}>Salary</button></td>
+              </tr>
+            ))}
+            {!shown.length && <tr><td colSpan={6} className="muted">No employees yet. Click Add employee.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
