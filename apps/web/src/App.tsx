@@ -209,6 +209,7 @@ export function App() {
         )}
         {tab === "admin" && user?.role === "admin" && <AdminScreen />}
         {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} />}
+        <div className="print-date">Date: {new Date().toLocaleDateString("en-GB")}</div>
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
         <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {quick ? "Quick mode: nothing is saved." : isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>
       </div>
