@@ -200,7 +200,7 @@ export function App() {
           <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
         {tab === "admin" && user?.role === "admin" && <AdminScreen />}
-        {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
+        {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} />}
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
         <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {quick ? "Quick mode: nothing is saved." : isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>
       </div>

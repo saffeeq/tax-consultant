@@ -7,7 +7,7 @@ import { readXlsx } from "../xlsx/read";
 import { Message } from "../ui";
 import { autoBackups, isDesktop, saveFile, type AutoBackup } from "../platform";
 
-export function BackupScreen({ onRestored }: { onRestored: () => void }) {
+export function BackupScreen({ onRestored }: { onRestored: (officeId?: string) => void }) {
   const [msg, setMsg] = useState({ text: "", error: false });
   const [importMsg, setImportMsg] = useState({ text: "", error: false });
 
@@ -56,16 +56,18 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
   async function importExcel(file: File) {
     try {
       const r = importTdsConsultant(readXlsx(new Uint8Array(await file.arrayBuffer())));
-      if (!(await ask(`Import office "${r.office.name}" (FY ${r.office.fy}) with ${r.employees.length} employees? It is added as a new office; your other data is not changed.`))) return;
+      const same = (await offices.all()).filter((o) => o.name.trim().toLowerCase() === r.office.name.trim().toLowerCase() && o.fy === r.office.fy);
+      if (same.length) r.office.name = `${r.office.name} (imported ${new Date().toLocaleDateString("en-IN")})`;
+      if (!(await ask(`Import office "${r.office.name}" (FY ${r.office.fy}) with ${r.employees.length} employees? It is added as a new office; your other data is not changed.${same.length ? " You already have an office with this name, so the imported one gets the date added to its name." : ""}`))) return;
       await offices.put(r.office);
       for (const e of r.employees) await employees.put(e);
       for (const y of r.salaries) await salaries.put(y);
       const withSalary = r.salaries.filter((y) => y.months.some((m) => m.basic)).length;
       setImportMsg({
-        text: `Imported ${r.employees.length} employees (${withSalary} with monthly salary).${r.warnings.length ? " Please check: " + r.warnings.join(" ") : ""}`,
+        text: `Imported ${r.employees.length} employees (${withSalary} with monthly salary) into "${r.office.name}", which is now the open office.${r.warnings.length ? " Please check: " + r.warnings.join(" ") : ""}`,
         error: false,
       });
-      onRestored();
+      onRestored(r.office.id);
     } catch (e) {
       setImportMsg({ text: (e as Error).message, error: true });
     }
