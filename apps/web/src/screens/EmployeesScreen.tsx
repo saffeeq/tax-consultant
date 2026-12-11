@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { ask, FROM_HERE } from "../platform";
+import { ask, FROM_HERE, printPage } from "../platform";
+import { employeeReport, type EmployeeReport } from "../reports";
+import { Form12BBPrint, Form16Print } from "./FormsPrint";
+import { ReliefPrint } from "./ReliefScreen";
+import { StatementPrint } from "./StatementView";
 import { daScales, type DaTable } from "../da";
 import { employees, salaries } from "../db";
 import { rowEarnings } from "../salary";
@@ -13,6 +17,9 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
   const [msg, setMsg] = useState({ text: "", error: false });
   // Whether the chosen employee has arrears in the open year: then Form 10E is offered.
   const [hasArrears, setHasArrears] = useState(false);
+  // The chosen employee's figures for the open year, when salary has been entered: their reports can be printed from here.
+  const [report, setReport] = useState<EmployeeReport | null>(null);
+  const [printing, setPrinting] = useState<PrintKind | null>(null);
   const scales = daScales(props.daTables, props.office.state, props.office.fy);
 
   const load = async () => setList(await employees.forOffice(props.office.id));
@@ -20,11 +27,29 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
 
   useEffect(() => {
     setHasArrears(false);
+    setReport(null);
     if (!edit) return;
     let live = true;
-    salaries.get(edit.id, props.office.fy).then((y) => live && setHasArrears(!!y && (rowEarnings(y.arrears) > 0 || !!y.arrearYears?.length)));
+    const stored = list.find((x) => x.id === edit.id);
+    salaries.get(edit.id, props.office.fy).then((y) => {
+      if (!live) return;
+      setHasArrears(!!y && (rowEarnings(y.arrears) > 0 || !!y.arrearYears?.length));
+      if (!stored || !y || !y.months.some((m) => m.basic > 0)) return;
+      try {
+        setReport(employeeReport(props.office, stored, y));
+      } catch {
+        setReport(null);
+      }
+    });
     return () => { live = false; };
-  }, [edit?.id, props.office.fy]);
+  }, [edit?.id, props.office.fy, list]);
+
+  // Print once the chosen form is on the (hidden) print page.
+  useEffect(() => {
+    if (!printing) return;
+    const t = setTimeout(() => { printPage(); setTimeout(() => setPrinting(null), 1000); }, 50);
+    return () => clearTimeout(t);
+  }, [printing]);
 
   const set = <K extends keyof Employee>(k: K) => (v: Employee[K]) => edit && setEdit({ ...edit, [k]: v });
 
@@ -51,6 +76,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
     await load();
   }
 
+  const neu = props.office.fy >= "2026-27";
   const q = search.toLowerCase();
   const shown = list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.pan.toLowerCase().includes(q) || e.designation.toLowerCase().includes(q));
   const at = edit ? shown.findIndex((x) => x.id === edit.id) : -1;
@@ -67,7 +93,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
 
   return (
     <div className="split-layout">
-      <div className="box side-list">
+      <div className="box side-list no-print">
         <div className="side-list-head">
           <h1>Employees ({list.length})</h1>
           <button className="secondary" onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>+ Add</button>
@@ -86,7 +112,7 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
           {!shown.length && <p className="muted">{list.length ? "No match." : "No employees yet. Click + Add."}</p>}
         </div>
       </div>
-      <div>
+      <div className="no-print">
       {!edit && (
         <div className="box">
           <h1>Employee details</h1>
@@ -130,6 +156,19 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
             {list.some((x) => x.id === edit.id) && <button className="danger" onClick={() => remove(edit)}>Delete</button>}
           </div>
           <Message {...msg} />
+          {report && (
+            <div className="emp-reports">
+              <h2>Reports for FY {props.office.fy}</h2>
+              <div className="row">
+                <button className="secondary" onClick={() => setPrinting("statement")}>Statement</button>
+                {report.result.relief && <button className="secondary" onClick={() => setPrinting("relief")}>{neu ? "Form 39 (10E)" : "Form 10E"}</button>}
+                <button className="secondary" onClick={() => setPrinting("form16")}>{neu ? "Form 130 (Form 16)" : "Form 16"}</button>
+                <button className="secondary" onClick={() => setPrinting("form12bb")}>{neu ? "Form 124 (12BB)" : "Form 12BB"}</button>
+                <button onClick={() => setPrinting("all")}>All forms</button>
+              </div>
+              <p className="muted">Each button opens the print window; choose "Save as PDF" there to keep a file.</p>
+            </div>
+          )}
           {at >= 0 && (
             <div className="row step-nav">
               <button className="secondary" disabled={at <= 0} onClick={() => void step(-1)}>&larr; Previous</button>
@@ -140,8 +179,18 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
         </div>
       )}
       </div>
+      {report && printing && (
+        <div className="print-only">
+          {(printing === "statement" || printing === "all") && <StatementPrint office={props.office} emp={report.emp} s={report.s} regime={report.result.regime} />}
+          {(printing === "relief" || printing === "all") && report.result.relief && <ReliefPrint office={props.office} emp={report.emp} r={report.result.relief} />}
+          {(printing === "form16" || printing === "all") && <Form16Print office={props.office} r={report} />}
+          {(printing === "form12bb" || printing === "all") && <Form12BBPrint office={props.office} r={report} />}
+        </div>
+      )}
     </div>
   );
 }
+
+type PrintKind = "statement" | "relief" | "form16" | "form12bb" | "all";
 
 const DATE_RE = /^\d{2}\/\d{2}\/\d{4}$/;

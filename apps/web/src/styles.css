@@ -200,3 +200,7 @@ header.top select.fy-badge { width:auto; min-width:0; padding:5px 10px; }
   .f10e-sign { display:flex; justify-content:space-between; align-items:flex-end; margin-top:42px; }
   .f10e-sign .line { border-top:0.75pt solid #111; padding-top:3px; min-width:200px; text-align:center; }
 }
+.emp-reports { margin-top:18px; padding:12px 14px; border:1px solid #bbf7d0; background:#f0fdf4; border-radius:8px; }
+.emp-reports h2 { margin:0 0 4px; font-size:15px; }
+.emp-reports .muted { margin:6px 0 0; font-size:12.5px; }
+@media print { .split-layout { display:block; } }

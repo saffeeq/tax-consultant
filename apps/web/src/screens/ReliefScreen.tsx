@@ -199,7 +199,7 @@ function AnnexureTables({ r }: { r: Relief89Result }) {
   );
 }
 
-function ReliefPrint({ office, emp, r }: { office: Office; emp: Employee; r: Relief89Result }) {
+export function ReliefPrint({ office, emp, r }: { office: Office; emp: Employee; r: Relief89Result }) {
   const neu = office.fy >= "2026-27";
   const items: [string, number][] = [
     ["Total income (excluding salary received in arrears or advance)", r.item1IncomeExcludingArrears],
