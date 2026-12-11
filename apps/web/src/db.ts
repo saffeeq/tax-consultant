@@ -57,6 +57,11 @@ export async function leaveQuickDb() {
 
 export const inQuickDb = () => dbName === QUICK_DB;
 
+/** On start: throw away anything left from a quick-mode session that ended by closing the window. */
+export async function discardLeftoverQuickDb() {
+  if (dbName !== QUICK_DB) await deleteQuickDb();
+}
+
 /** For tests: forget the open connection. */
 export function resetDbConnection() {
   dbp = null;

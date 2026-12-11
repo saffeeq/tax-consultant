@@ -56,9 +56,11 @@ export const autoBackups = {
 export async function beforeClose(fn: () => Promise<void>) {
   if (!isDesktop) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  // Tauri closes the window after this handler (window.destroy, allowed in capabilities/default.json).
+  // The backup gets at most 5 seconds so that closing never hangs.
   await getCurrentWindow().onCloseRequested(async () => {
     try {
-      await fn();
+      await Promise.race([fn(), new Promise((resolve) => setTimeout(resolve, 5000))]);
     } catch {
       /* never block closing */
     }

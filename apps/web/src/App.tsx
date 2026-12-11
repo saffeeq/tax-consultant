@@ -3,7 +3,7 @@ import { ask } from "./platform";
 import { useEffect, useState } from "react";
 import { APP_VERSION, session, type SessionUser } from "./api";
 import type { DaTable } from "./da";
-import { daTables as daStore, employees as empStore, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
+import { daTables as daStore, employees as empStore, discardLeftoverQuickDb, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
 import { newEmployee, newOffice as blankOffice, type Employee, type Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
 import { autoBackupNow } from "./backup";
@@ -11,7 +11,7 @@ import { beforeClose, DOWNLOAD_PAGE, isDesktop, newerDesktopVersion, openExterna
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
-import { Login } from "./screens/Login";
+import { Login, Logo } from "./screens/Login";
 import { OfficeScreen } from "./screens/OfficeScreen";
 import { ReliefScreen } from "./screens/ReliefScreen";
 import { ReportsScreen } from "./screens/ReportsScreen";
@@ -80,9 +80,11 @@ export function App() {
     const look = () => void newerDesktopVersion(APP_VERSION).then(setNewVersion);
     look();
     const timer = setInterval(look, 6 * 3600 * 1000);
+    void discardLeftoverQuickDb();
+    // In quick mode nothing is done on close (switching databases here would break the screens if the
+    // window stayed open); the quick-mode data is deleted the next time the app starts.
     void beforeClose(async () => {
-      if (inQuickDb()) await leaveQuickDb();
-      else await autoBackupNow();
+      if (!inQuickDb()) await autoBackupNow();
     });
     return () => clearInterval(timer);
   }, []);
@@ -122,7 +124,7 @@ export function App() {
   return (
     <>
       <header className="top">
-        <span className="title">Tax Consultant</span>
+        <Logo small />
         {quick ? (
           <>
             <span className="spacer" />
