@@ -65,6 +65,8 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
               options={(scales.length ? scales : [{ name: "Scale 1" }]).map((s, i) => [String(i), s.name] as [string, string])}
               onChange={(v) => set("daScale")(Number(v))}
             />
+            <Text label="Joined during the year on (dd/mm/yyyy, blank if all year)" value={edit.fromDate ?? ""} onChange={set("fromDate")} placeholder="dd/mm/yyyy" invalid={!!edit.fromDate && !DATE_RE.test(edit.fromDate)} />
+            <Text label="Left during the year on (dd/mm/yyyy, blank if all year)" value={edit.toDate ?? ""} onChange={set("toDate")} placeholder="dd/mm/yyyy" invalid={!!edit.toDate && !DATE_RE.test(edit.toDate)} />
           </div>
           <div className="row">
             <button onClick={save}>Save employee</button>
@@ -98,3 +100,5 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
     </>
   );
 }
+
+const DATE_RE = /^\d{2}\/\d{2}\/\d{4}$/;

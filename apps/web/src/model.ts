@@ -32,6 +32,8 @@ export interface Office {
   fy: string;
   incomeRounding: RoundingMode;
   taxRounding: RoundingMode;
+  /** Receipt numbers of the quarterly TDS statements (24Q / Form 138), Q1 to Q4. */
+  receiptNos?: string[];
 }
 
 export interface Employee {
@@ -49,6 +51,9 @@ export interface Employee {
   metro: boolean;
   /** Index of the DA scale in the state's DA table for the year. */
   daScale: number;
+  /** Period with this employer in the year (dd/mm/yyyy); blank means the whole year. */
+  fromDate?: string;
+  toDate?: string;
 }
 
 export type MonthRow = Record<EarningKey | RecoveryKey, number> & { daRate: number };
@@ -65,6 +70,8 @@ export interface SalaryYear {
   leaveSurrender: number;
   refundOfExcess: number;
   rentPaid: number;
+  /** Month (0 = March salary ... 11 = February salary) with which arrears and lump sums were paid. Default 11. */
+  lumpSumMonth?: number;
   /** Other income, deductions and other details for the statement. Older backups may not have it. */
   extras?: YearExtras;
   /** Arrears that relate to earlier years, for Form 10E (Form 39 from FY 2026-27). */
@@ -92,6 +99,14 @@ export interface YearExtras {
   sec80TTA: number;
   sec80U: number;
   tdsOther: number;
+  /** For Form 12BB / 124 and Annexure II. */
+  landlordName: string;
+  landlordAddress: string;
+  landlordPan: string;
+  lenderName: string;
+  lenderAddress: string;
+  lenderPan: string;
+  ltcDetails: string;
 }
 
 export interface ArrearEntry {
@@ -111,6 +126,7 @@ export function newExtras(): YearExtras {
     more80C: { pli: 0, tuition: 0, housingPrincipal: 0, ppf: 0, other: 0 },
     sec80CCC: 0, sec80CCD1B: 0, sec80D: 0, sec80DD: 0, sec80DDB: 0, sec80E: 0, sec80EEA: 0, sec80G: 0, sec80GGC: 0,
     sec80TTA: 0, sec80U: 0, tdsOther: 0,
+    landlordName: "", landlordAddress: "", landlordPan: "", lenderName: "", lenderAddress: "", lenderPan: "", ltcDetails: "",
   };
 }
 

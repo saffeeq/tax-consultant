@@ -62,6 +62,9 @@ importers:
       '@tax-consultant/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       idb:
         specifier: ^8.0.0
         version: 8.0.4
@@ -972,6 +975,9 @@ packages:
 
   fast-safe-stringify@2.1.1:
     resolution: {integrity: sha512-W+KJc2dmILlPplD/H4K9l9LcAHAfPtP6BY84uVLXQ6Evcz9Lcg33Y2z1IVblT6xdY54PXYVHEv+0Wpq8Io6zkA==}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   finalhandler@1.3.2:
     resolution: {integrity: sha512-aA4RyPcd3badbdABGDuTXCMTtOneUCAYH/gxoYRTZlIJdF0YPWuGqiAsIrhNnnqdXGswYk6dGujem4w80UJFhg==}
@@ -2243,6 +2249,8 @@ snapshots:
   fake-indexeddb@6.2.9: {}
 
   fast-safe-stringify@2.1.1: {}
+
+  fflate@0.8.4: {}
 
   finalhandler@1.3.2:
     dependencies:
