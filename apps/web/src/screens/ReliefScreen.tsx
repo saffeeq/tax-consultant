@@ -1,6 +1,6 @@
 import type { Regime, Relief89Result } from "@tax-consultant/engine";
 import { printPage } from "../platform";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { amt, form10E, yearLabel } from "../format";
 import { useSalaryYear } from "../hooks/useSalaryYear";
 import type { ArrearEntry, Employee, Office } from "../model";
@@ -14,6 +14,8 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
   const fy = props.office.fy;
   const { year, status, change } = useSalaryYear(emp, fy);
   const yearOptions = useMemo(() => arrearYearOptions(fy), [fy]);
+  const [capped, setCapped] = useState<{ row: number; left: number } | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
 
   const result = useMemo(() => {
     if (!emp || !year) return null;
@@ -43,7 +45,19 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
   const nextFy = [...yearOptions].reverse().find((y) => !used.has(y));
   const arrearsEntered = rows.reduce((s, r) => s + r.arrears, 0);
   const arrearsInSalary = rowEarnings(year.arrears);
-  const relief = result && "relief" in result ? result.relief : null;
+  const remaining = arrearsInSalary - arrearsEntered;
+  const over = arrearsEntered > arrearsInSalary;
+  // Arrears spread over earlier years can never be more than the arrears entered in the Salary tab.
+  const relief = result && "relief" in result && !over ? result.relief : null;
+  const leftFor = (i: number) => Math.max(0, arrearsInSalary - (arrearsEntered - (rows[i]?.arrears ?? 0)));
+  const setArrears = (i: number, v: number) => {
+    const max = leftFor(i);
+    if (v > max) {
+      setCapped({ row: i, left: max });
+      v = max;
+    } else setCapped(null);
+    setRow(i, { arrears: v });
+  };
 
   return (
     <>
@@ -56,9 +70,16 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
         </div>
         {result && "error" in result && <Message text={result.error} error />}
         <p className="muted">
-          Enter each earlier year the arrears relate to, with that year's total income as originally assessed (without these arrears).
-          The arrears are already part of this year's salary (Salary tab, Arrears row: {amt(arrearsInSalary)}).
+          Add each earlier year the arrears relate to, one by one, with that year's total income as originally assessed (without these arrears).
+          The arrears spread over the years cannot be more than the arrears entered in the Salary tab.
         </p>
+        <div className={`arrear-meter${over ? " bad" : remaining === 0 && arrearsInSalary > 0 ? " done" : ""}`}>
+          <div><span>Arrears in salary</span><b>{amt(arrearsInSalary)}</b></div>
+          <div><span>Spread over earlier years</span><b>{amt(arrearsEntered)}</b></div>
+          <div><span>Still to spread</span><b>{amt(Math.max(0, remaining))}</b></div>
+        </div>
+        {arrearsInSalary === 0 && <Message text="No arrears are entered for this year. Enter the arrears in the Salary tab first; then they can be spread over earlier years here." error />}
+        {over && <Message text={`The arrears spread here (${amt(arrearsEntered)}) are more than the arrears in salary (${amt(arrearsInSalary)}). Reduce them by ${amt(-remaining)}; until then Form 10E cannot be prepared.`} error />}
         <table>
           <thead>
             <tr><th>Financial year</th><th>Regime</th><th className="num">Total income of that year</th><th className="num">Arrears for that year</th><th></th></tr>
@@ -80,7 +101,16 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
                   </select>
                 </td>
                 <td><Money value={r.totalIncome} onChange={(v) => setRow(i, { totalIncome: v })} /></td>
-                <td><Money value={r.arrears} onChange={(v) => setRow(i, { arrears: v })} /></td>
+                <td className="arrear-cell" onFocus={() => setFocus(i)} onBlur={() => { setFocus(null); setCapped(null); }}>
+                  <Money value={r.arrears} onChange={(v) => setArrears(i, v)} />
+                  {focus === i && (
+                    <div className={`arrear-pop${capped?.row === i ? " bad" : ""}`}>
+                      {capped?.row === i
+                        ? <>Only {amt(capped.left)} is left to spread. The amount was set to {amt(capped.left)}.</>
+                        : <>Left to spread after this year: <b>{amt(leftFor(i) - r.arrears)}</b></>}
+                    </div>
+                  )}
+                </td>
                 <td><button className="link" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button></td>
               </tr>
             ))}
@@ -91,14 +121,15 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
           </tbody>
         </table>
         <div className="row">
-          <button className="secondary" disabled={!nextFy} onClick={() => setRows([...rows, { fy: nextFy!, regime: defaultRegime(nextFy!), totalIncome: 0, arrears: 0 }].sort((a, b) => a.fy.localeCompare(b.fy)))}>
-            Add a year
+          <button className="secondary" disabled={!nextFy || remaining <= 0} title={remaining <= 0 ? "All the arrears are spread already" : ""}
+            onClick={() => setRows([...rows, { fy: nextFy!, regime: defaultRegime(nextFy!), totalIncome: 0, arrears: Math.max(0, remaining) }].sort((a, b) => a.fy.localeCompare(b.fy)))}>
+            + Add a year
           </button>
+          {remaining > 0 && rows.length > 0 && <span className="muted">{amt(remaining)} still to spread: add another year.</span>}
         </div>
-        {arrearsEntered > 0 && arrearsEntered !== arrearsInSalary && (
+        {arrearsEntered > 0 && remaining > 0 && (
           <p className="banner" style={{ marginTop: 12 }}>
-            The arrears entered here ({amt(arrearsEntered)}) differ from the Arrears row in the Salary tab ({amt(arrearsInSalary)}).
-            Check both; the statement uses the Salary tab for income.
+            {amt(remaining)} of the arrears in salary is not spread over any earlier year yet. Form 10E counts only the arrears spread here.
           </p>
         )}
       </div>
