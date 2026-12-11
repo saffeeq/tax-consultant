@@ -5,7 +5,15 @@ import { offices } from "../db";
 import { newOffice, TAN_RE, type Office } from "../model";
 import { Choice, Message, Text } from "../ui";
 
-export function OfficeScreen(props: { office: Office | null; all: Office[]; onSaved: (o: Office) => void; onDeleted: () => void }) {
+export function OfficeScreen(props: {
+  office: Office | null;
+  all: Office[];
+  onSaved: (o: Office) => void;
+  onDeleted: () => void;
+  /** When given, the offices are listed on the left and clicking one opens it. */
+  onSelect?: (id: string) => void;
+  onNew?: () => void;
+}) {
   const [o, setO] = useState<Office>(props.office ?? newOffice());
   const [msg, setMsg] = useState({ text: "", error: false });
   const set = <K extends keyof Office>(k: K) => (v: Office[K]) => setO({ ...o, [k]: v });
@@ -26,7 +34,7 @@ export function OfficeScreen(props: { office: Office | null; all: Office[]; onSa
     props.onDeleted();
   }
 
-  return (
+  const form = (
     <div className="box">
       <h1>{isNew ? "New office" : "Office details"}</h1>
       <div className="grid2">
@@ -61,6 +69,30 @@ export function OfficeScreen(props: { office: Office | null; all: Office[]; onSa
         {!isNew && <button className="danger" onClick={remove}>Delete office</button>}
       </div>
       <Message {...msg} />
+    </div>
+  );
+
+  if (!props.onSelect) return form;
+  const sorted = [...props.all].sort((a, b) => a.name.localeCompare(b.name) || b.fy.localeCompare(a.fy));
+  return (
+    <div className="office-layout">
+      <div className="box office-list">
+        <div className="office-list-head">
+          <h1>Offices</h1>
+          <button className="secondary" onClick={props.onNew}>+ New</button>
+        </div>
+        {sorted.map((x) => (
+          <button key={x.id} className={`office-item${x.id === o.id ? " on" : ""}`} onClick={() => props.onSelect!(x.id)}>
+            <b>{x.name || "(no name)"}</b>
+            <span>{[x.place, `FY ${x.fy}`].filter(Boolean).join(" · ")}</span>
+          </button>
+        ))}
+        {isNew && (
+          <div className="office-item on"><b>New office</b><span>Fill in the details and save</span></div>
+        )}
+        {!sorted.length && !isNew && <p className="muted">No offices yet.</p>}
+      </div>
+      {form}
     </div>
   );
 }

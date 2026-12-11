@@ -120,3 +120,20 @@ header.top .logo.small { margin-right:4px; }
   .logo .consultant { font-size:19px; line-height:19px; }
   .logo .unlimited { font-size:17px; line-height:12px; }
 }
+
+/* Financial year on the top bar, visible on every tab */
+.fy-badge { background:#fff; color:var(--brand); font-weight:800; font-size:15px; padding:5px 12px; border-radius:999px; letter-spacing:.3px; white-space:nowrap; }
+
+/* Office tab: list on the left, details on the right */
+.office-layout { display:grid; grid-template-columns:280px 1fr; gap:16px; align-items:start; }
+.office-list { padding:14px; display:flex; flex-direction:column; gap:6px; }
+.office-list-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.office-list-head h1 { margin:0; }
+.office-list-head button { padding:5px 10px; }
+.office-item { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; text-align:left; background:#fff; color:var(--ink);
+  border:1px solid var(--line); border-radius:8px; padding:9px 11px; cursor:pointer; }
+.office-item span { color:var(--muted); font-size:12.5px; }
+.office-item:hover { border-color:var(--brand); }
+.office-item.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+.office-item.on span { color:#ccfbf1; }
+@media (max-width: 800px) { .office-layout { grid-template-columns:1fr; } }

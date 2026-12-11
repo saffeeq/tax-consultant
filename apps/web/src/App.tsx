@@ -127,6 +127,7 @@ export function App() {
         <Logo small />
         {quick ? (
           <>
+            {office && <span className="fy-badge" title="Financial year of the open office">FY {office.fy}</span>}
             <span className="spacer" />
             <span>Quick mode: nothing is saved</span>
             <button onClick={() => void exitQuick()}>Exit quick mode</button>
@@ -138,6 +139,7 @@ export function App() {
             {allOffices.map((o) => <option key={o.id} value={o.id}>{o.name} (FY {o.fy})</option>)}
           </select>
         )}
+        {office && !newOffice && <span className="fy-badge" title="Financial year of the open office">FY {office.fy}</span>}
         <button onClick={() => { setNewOffice(true); setTab("office"); }}>New office</button>
         <span className="spacer" />
         <span>{user?.name}</span>
@@ -183,6 +185,8 @@ export function App() {
             all={allOffices}
             onSaved={(o) => { setNewOffice(false); void reload(o.id); }}
             onDeleted={() => { setNewOffice(false); void reload(null); }}
+            onSelect={quick ? undefined : (id) => { setNewOffice(false); void reload(id); }}
+            onNew={() => setNewOffice(true)}
           />
         )}
         {tab === "employees" && office && (
