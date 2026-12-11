@@ -80,6 +80,11 @@ export class MemoryStore implements Store {
   async listRulePacks() {
     return this.packs.map(({ rulesVersion, schemaVersion, publishedAt }) => ({ rulesVersion, schemaVersion, publishedAt })).reverse();
   }
+  async withdrawRulePack(rulesVersion: string) {
+    const before = this.packs.length;
+    this.packs = this.packs.filter((x) => x.rulesVersion !== rulesVersion);
+    return this.packs.length < before;
+  }
   async getAppVersions() {
     return [...this.versions.values()];
   }

@@ -108,6 +108,10 @@ export class MysqlStore implements Store {
     const rows = await this.rows("SELECT rules_version, schema_version, published_at FROM rule_packs ORDER BY id DESC LIMIT 50");
     return rows.map((r) => ({ rulesVersion: r.rules_version, schemaVersion: r.schema_version, publishedAt: new Date(r.published_at) }));
   }
+  async withdrawRulePack(rulesVersion: string) {
+    const [r] = await this.pool.query("DELETE FROM rule_packs WHERE rules_version = ?", [rulesVersion]);
+    return (r as { affectedRows: number }).affectedRows > 0;
+  }
   async getAppVersions() {
     const rows = await this.rows("SELECT * FROM app_versions");
     return rows.map((r) => ({ platform: r.platform as Platform, latestVersion: r.latest_version, minVersion: r.min_version, downloadUrl: r.download_url }));

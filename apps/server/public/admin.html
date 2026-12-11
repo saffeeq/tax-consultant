@@ -27,10 +27,8 @@
     <table><thead><tr><th>Name</th><th>Email</th><th>Office</th><th>State</th><th>Apps</th><th>Last seen</th><th></th></tr></thead><tbody id="users"></tbody></table>
     <p id="count" class="muted"></p>
 
-    <h1 style="margin-top:28px">Publish tax rules</h1>
-    <p class="muted">Choose a rule pack JSON file (packages/engine/rules/tax-rules.json with a new rulesVersion). All apps download it on their next sign-in.</p>
-    <input id="pack" type="file" accept="application/json">
-    <button id="publish">Publish rule pack</button>
+    <h1 style="margin-top:28px">Tax rules</h1>
+    <p class="muted">To publish new tax rules, use the <a href="/app/">web app</a> → <b>Admin</b> tab. It checks the file and shows what changes before anything is published.</p>
     <table><thead><tr><th>Version</th><th>Published</th></tr></thead><tbody id="packs"></tbody></table>
   </section>
 </main>
@@ -64,14 +62,6 @@ $("users").addEventListener("click", async (e) => {
   catch (err) { show(msg, err.message, true); }
 });
 let t; $("search").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => users().catch((e) => show(msg, e.message, true)), 300); });
-$("publish").addEventListener("click", async () => {
-  const f = $("pack").files[0];
-  if (!f) return show(msg, "Choose a rule pack file first.", true);
-  try {
-    const r = await api("/admin/rules", { method: "POST", token, body: JSON.parse(await f.text()) });
-    show(msg, `Published rule pack ${r.rulesVersion}.`); await load();
-  } catch (err) { show(msg, err.message, true); }
-});
 if (!token) show(msg, "Please sign in first at /app/, then open this page again.", true);
 else load().catch((e) => show(msg, e.message, true));
 </script>

@@ -1,9 +1,11 @@
+import { getRulePack } from "@tax-consultant/engine";
 import { useEffect, useState } from "react";
 import { session, type SessionUser } from "./api";
 import type { DaTable } from "./da";
 import { daTables as daStore, employees as empStore, meta, offices as officeStore } from "./db";
 import type { Employee, Office } from "./model";
-import { syncRules } from "./rulesSync";
+import { syncRules, type RulesUpdate } from "./rulesSync";
+import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
 import { Login } from "./screens/Login";
@@ -13,7 +15,7 @@ import { ReportsScreen } from "./screens/ReportsScreen";
 import { SalaryScreen } from "./screens/SalaryScreen";
 import { StatementScreen } from "./screens/StatementScreen";
 
-type Tab = "office" | "employees" | "salary" | "statement" | "relief" | "reports" | "backup";
+type Tab = "office" | "employees" | "salary" | "statement" | "relief" | "reports" | "backup" | "admin";
 
 export function App() {
   const [user, setUser] = useState<SessionUser | null>(session.user());
@@ -26,6 +28,7 @@ export function App() {
   const [rulesVersion, setRulesVersion] = useState("");
   const [lastBackup, setLastBackup] = useState<string | undefined>();
   const [newOffice, setNewOffice] = useState(false);
+  const [rulesNotice, setRulesNotice] = useState<RulesUpdate | null>(null);
 
   const office = allOffices.find((o) => o.id === officeId) ?? null;
 
@@ -45,8 +48,17 @@ export function App() {
   useEffect(() => {
     if (!user) return;
     void reload();
-    const t = session.token();
-    if (t) syncRules(t).then(setRulesVersion);
+    const check = () => {
+      const t = session.token();
+      if (t) syncRules(t).then((u) => {
+        setRulesVersion(u.version);
+        if (u.changedYears.length) setRulesNotice(u);
+      });
+    };
+    check();
+    // Offices keep the app open all day: look for rule updates every 6 hours too.
+    const timer = setInterval(check, 6 * 3600 * 1000);
+    return () => clearInterval(timer);
   }, [user]);
 
   useEffect(() => {
@@ -72,13 +84,20 @@ export function App() {
         <button onClick={() => { session.clear(); setUser(null); }}>Sign out</button>
       </header>
       <nav>
-        {(["office", "employees", "salary", "statement", "relief", "reports", "backup"] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} disabled={!office && t !== "office" && t !== "backup"} onClick={() => { setNewOffice(false); setTab(t); }}>
-            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", reports: "Reports", backup: "Backup" }[t]}
+        {(["office", "employees", "salary", "statement", "relief", "reports", "backup", ...(user.role === "admin" ? ["admin"] : [])] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? "on" : ""} disabled={!office && t !== "office" && t !== "backup" && t !== "admin"} onClick={() => { setNewOffice(false); setTab(t); }}>
+            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", reports: "Reports", backup: "Backup", admin: "Admin" }[t]}
           </button>
         ))}
       </nav>
       <div className="page">
+        {rulesNotice && (
+          <div className="banner no-print">
+            Tax rules were updated to version {rulesNotice.version} (changes for FY {rulesNotice.changedYears.join(", ")}).
+            All statements now use the new rules; please check and print again where needed.{" "}
+            <button className="link" onClick={() => setRulesNotice(null)}>OK</button>
+          </div>
+        )}
         {backupOld && allOffices.length > 0 && tab !== "backup" && (
           <div className="banner">
             {lastBackup ? "Your last backup is more than two weeks old." : "You have not saved a backup yet."}{" "}
@@ -110,8 +129,10 @@ export function App() {
         {tab === "reports" && office && (
           <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
+        {tab === "admin" && user.role === "admin" && <AdminScreen />}
         {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
-        <p className="muted">Tax rules {rulesVersion || "built in"}. Data is kept in this browser only.</p>
+        <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
+        <p className="muted no-print">Tax rules {rulesVersion || "built in"}. Data is kept in this browser only.</p>
       </div>
     </>
   );

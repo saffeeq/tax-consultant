@@ -10,9 +10,9 @@ export interface SessionUser {
   role: "user" | "admin";
 }
 
-async function call<T>(path: string, body?: unknown, token?: string | null): Promise<T> {
+async function call<T>(path: string, body?: unknown, token?: string | null, method?: string): Promise<T> {
   const res = await fetch(`${BASE}/api${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method: method ?? (body === undefined ? "GET" : "POST"),
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -54,4 +54,17 @@ export const auth = {
   /** Records use and returns the latest rule pack version. Fails quietly when offline. */
   ping: (token: string) => call<{ rulesVersion: string | null }>("/ping", { app: "web", appVersion: APP_VERSION }, token),
   latestRules: () => call<unknown>("/rules/latest"),
+};
+
+export interface PublishedPack {
+  rulesVersion: string;
+  schemaVersion: number;
+  publishedAt: string;
+}
+
+export const admin = {
+  listRules: (token: string) => call<{ packs: PublishedPack[] }>("/admin/rules", undefined, token),
+  publishRules: (token: string, pack: unknown) => call<{ rulesVersion: string }>("/admin/rules", pack, token),
+  withdrawRules: (token: string, version: string) =>
+    call<{ current: string | null }>(`/admin/rules/${encodeURIComponent(version)}`, undefined, token, "DELETE"),
 };
