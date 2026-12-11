@@ -3,6 +3,7 @@ import type { Office } from "../model";
 import { period, type EmployeeReport } from "../reports";
 import { rupeesInWords } from "../words";
 
+import { claimRows, evidenceOf } from "../form12bb";
 const isNewAct = (fy: string) => fy >= "2026-27";
 const ayOf = (fy: string) => {
   const s = Number(fy.slice(0, 4)) + 1;
@@ -145,81 +146,55 @@ export function Form16Print({ office, r }: { office: Office; r: EmployeeReport }
   );
 }
 
-/** Form 12BB (to FY 2025-26) or Form 124 (from FY 2026-27): the employee's claims with evidence. */
+/** Form 12BB (to FY 2025-26) or Form 124 (from FY 2026-27): the employee's claims with evidence, laid out as in the Excel tool. */
 export function Form12BBPrint({ office, r }: { office: Office; r: EmployeeReport }) {
-  const { emp, s, year } = r;
+  const { emp, year } = r;
   const neu = isNewAct(office.fy);
-  const x = year.extras;
-  const rec = (year.months.concat(year.arrears)).reduce(
-    (a, m) => ({ gpf: a.gpf + m.gpf, lic: a.lic + m.lic, sli: a.sli + m.sli, gis: a.gis + m.gis, gpais: a.gpais + m.gpais, nps: a.nps + m.nps, medisep: a.medisep + m.medisep }),
-    { gpf: 0, lic: 0, sli: 0, gis: 0, gpais: 0, nps: 0, medisep: 0 },
-  );
-  const more = x.more80C;
-  const row = (sl: string, label: string, amount: number | string, ev = "") => (
-    <tr><td>{sl}</td><td>{label}</td><td className="num">{typeof amount === "number" ? (amount ? amt(amount) : "") : amount}</td><td>{ev}</td></tr>
-  );
+  const rows = claimRows(year, emp);
+  // Print every heading, and only the lines that have an amount or text.
+  const shown = rows.filter((c) => c.kind === "head" || (c.kind === "text" ? !!c.text : c.amount > 0));
+  let n = 0;
   return (
-    <div className="print-page">
-      <h2 className="c">FORM NO. {neu ? "124" : "12BB"}</h2>
-      {!neu && <p className="c">(See rule 26C)</p>}
-      <p className="c">Statement showing particulars of claims by an employee for deduction of tax under section {neu ? "392" : "192"}</p>
-      <table className="info">
+    <div className="print-page f12p">
+      <h2 className="c" style={{ marginBottom: 2 }}>{neu ? "INCOME-TAX RULES, 2026" : "INCOME-TAX RULES, 1962"}</h2>
+      <p className="c"><b>FORM NO. {neu ? "124" : "12BB"}</b></p>
+      {!neu && <p className="c"><b>(See rule 26C)</b></p>}
+      <p className="c" style={{ marginTop: 10 }}><b>Statement showing particulars of claims by an employee for deduction of tax under section {neu ? "392" : "192"}</b></p>
+      <table className="f12-info">
         <tbody>
-          <tr><td>Name and address of the employee</td><td>{emp.name}, {emp.designation}, {office.name}{office.place ? `, ${office.place}` : ""}</td></tr>
-          <tr><td>Permanent Account Number of the employee</td><td>{emp.pan}</td></tr>
-          <tr><td>{neu ? "Tax year" : "Financial year"}</td><td>{office.fy}</td></tr>
+          <tr><td>1</td><td>Name and address of the employee</td><td>: {emp.name}{emp.designation ? `, ${emp.designation}` : ""}{office.name ? `, ${office.name}` : ""}</td></tr>
+          <tr><td>2</td><td>Permanent Account Number of the employee</td><td>: {emp.pan}</td></tr>
+          <tr><td>3</td><td>{neu ? "Tax year" : "Financial year"}</td><td>: {office.fy.slice(0, 4)}-{Number(office.fy.slice(0, 4)) + 1}</td></tr>
         </tbody>
       </table>
-      <p><b>Details of claims and evidence thereof</b></p>
-      <table>
-        <thead><tr><th>Sl.</th><th>Nature of claim</th><th className="num">Amount (Rs.)</th><th>Evidence / particulars</th></tr></thead>
+      <table className="f12-tab">
+        <colgroup><col style={{ width: "8%" }} /><col style={{ width: "50%" }} /><col style={{ width: "15%" }} /><col style={{ width: "27%" }} /></colgroup>
+        <thead>
+          <tr><th colSpan={4}>Details of claims and evidence thereof</th></tr>
+          <tr><th>Sl. No.</th><th>Nature of claim</th><th>Amount (Rs.)</th><th>Evidence / Particulars</th></tr>
+          <tr className="nums"><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th></tr>
+        </thead>
         <tbody>
-          {row("1.", "House rent allowance", "")}
-          {row("", "(i) Rent paid to the landlord", emp.residence === "rented" ? year.rentPaid : 0)}
-          {row("", "(ii) Name of the landlord", x.landlordName)}
-          {row("", "(iii) Address of the landlord", x.landlordAddress)}
-          {row("", "(iv) PAN of the landlord", x.landlordPan, "Required if rent paid exceeds Rs. 1 lakh in the year")}
-          {row("2.", "Leave travel concession or assistance", x.section10.ltc, x.ltcDetails)}
-          {row("3.", "Deduction of interest on borrowing", "")}
-          {row("", "(i) Interest payable/paid to the lender", x.house.selfOccupiedInterest + x.house.letOutInterest)}
-          {row("", "(ii) Name of the lender", x.lenderName)}
-          {row("", "(iii) Address of the lender", x.lenderAddress)}
-          {row("", "(iv) PAN of the lender", x.lenderPan)}
-          {row("4.", "Deduction under Chapter VI-A", "")}
-          {row("", "(A) Section 80C, 80CCC and 80CCD", "")}
-          {row("", "    GPF deducted from salary", rec.gpf)}
-          {row("", "    LIC deducted from salary", rec.lic)}
-          {row("", "    SLI", rec.sli)}
-          {row("", "    GIS", rec.gis)}
-          {row("", "    GPAIS", rec.gpais)}
-          {row("", "    PLI", more.pli)}
-          {row("", "    Tuition fees", more.tuition)}
-          {row("", "    Housing loan principal", more.housingPrincipal)}
-          {row("", "    PPF", more.ppf)}
-          {row("", "    Others", more.other)}
-          {row("", "    Section 80CCC", x.sec80CCC)}
-          {row("", "    Section 80CCD(1) (NPS deducted from salary)", rec.nps)}
-          {row("", "    Section 80CCD(1B)", x.sec80CCD1B)}
-          {row("", "(B) Other sections", "")}
-          {row("", "    80D - Medisep premium (deducted from salary)", rec.medisep)}
-          {row("", "    80D - Mediclaim / other health insurance", x.sec80D)}
-          {row("", "    80DD", x.sec80DD)}
-          {row("", "    80DDB", x.sec80DDB)}
-          {row("", "    80E", x.sec80E)}
-          {row("", "    80EEA", x.sec80EEA)}
-          {row("", "    80G", x.sec80G)}
-          {row("", "    80GGC", x.sec80GGC)}
-          {row("", "    80TTA / 80TTB", x.sec80TTA)}
-          {row("", "    80U", x.sec80U)}
+          {shown.map((c, i) => {
+            const pad = { paddingLeft: 4 + c.level * 14 };
+            if (c.kind === "head") return <tr key={i}><td className="c">{c.sl}</td><td style={pad}>{c.label}</td><td></td><td></td></tr>;
+            const sl = c.level >= 3 ? `${++n}  ` : "";
+            if (c.kind === "text") return <tr key={i}><td></td><td style={pad}>{c.label}</td><td></td><td>{c.text}</td></tr>;
+            return (
+              <tr key={i} className={c.kind === "auto" ? "auto" : undefined}>
+                <td></td><td style={pad}>{sl}{c.label}</td><td className="num">{amt(c.amount)}</td>
+                <td>{c.kind === "auto" ? "Deducted from salary" : evidenceOf(year, c.key)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-      <h2>Verification</h2>
+      <h3 className="c" style={{ marginTop: 28 }}>Verification</h3>
       <p>I, {emp.name}{emp.fatherName ? `, son/daughter of ${emp.fatherName},` : ""} do hereby certify that the information given above is complete and correct.</p>
       <div className="sign">
-        <div>Place: {office.place}<br />Date:</div>
-        <div className="r">(Signature of the employee)<br />Full name: {emp.name}<br />Designation: {emp.designation}</div>
+        <div>Place: {office.place}<br /><br />Date:<br /><br />Designation: {emp.designation}</div>
+        <div className="r">(Signature of the employee)<br /><br /><br />Full name: {emp.name}</div>
       </div>
-      <p className="muted">Regime chosen: {emp.regime === "new" ? "new" : "old"}. Tax payable as computed: Rs. {amt(s.taxPayable)}.</p>
     </div>
   );
 }

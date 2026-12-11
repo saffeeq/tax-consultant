@@ -128,6 +128,8 @@ export interface YearExtras {
   lenderAddress: string;
   lenderPan: string;
   ltcDetails: string;
+  /** Evidence / particulars typed against each Form 12BB (124) claim, by claim key. */
+  evidence?: Record<string, string>;
 }
 
 export interface ArrearEntry {

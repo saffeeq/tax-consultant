@@ -14,11 +14,12 @@ import { EmployeesScreen } from "./screens/EmployeesScreen";
 import { Login } from "./screens/Login";
 import { OfficeScreen } from "./screens/OfficeScreen";
 import { ReliefScreen } from "./screens/ReliefScreen";
+import { Form12BBScreen } from "./screens/Form12BBScreen";
 import { ReportsScreen } from "./screens/ReportsScreen";
 import { SalaryScreen } from "./screens/SalaryScreen";
 import { StatementScreen } from "./screens/StatementScreen";
 
-type Tab = "office" | "employees" | "salary" | "statement" | "relief" | "reports" | "backup" | "admin";
+type Tab = "office" | "employees" | "salary" | "statement" | "form12bb" | "relief" | "reports" | "backup" | "admin";
 
 export function App() {
   const [user, setUser] = useState<SessionUser | null>(session.user());
@@ -145,11 +146,11 @@ export function App() {
       </header>
       <nav>
         {((quick
-          ? ["office", "employees", "salary", "statement", "relief"]
-          : ["office", "employees", "salary", "statement", "relief", "reports", "backup", ...(user?.role === "admin" ? ["admin"] : [])]
+          ? ["office", "employees", "salary", "statement", "form12bb", "relief"]
+          : ["office", "employees", "salary", "statement", "form12bb", "relief", "reports", "backup", ...(user?.role === "admin" ? ["admin"] : [])]
         ) as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} disabled={!office && t !== "office" && t !== "backup" && t !== "admin"} onClick={() => { setNewOffice(false); setTab(t); }}>
-            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", reports: "Reports", backup: "Backup", admin: "Admin" }[t]}
+            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", form12bb: office && office.fy >= "2026-27" ? "Form 124 (12BB)" : "Form 12BB", relief: "Form 10E", reports: "Reports", backup: "Backup", admin: "Admin" }[t]}
           </button>
         ))}
       </nav>
@@ -193,6 +194,9 @@ export function App() {
         {tab === "statement" && office && (
           <StatementScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp}
             onEmployeeChanged={() => empStore.forOffice(office.id).then(setEmps)} />
+        )}
+        {tab === "form12bb" && office && (
+          <Form12BBScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp} />
         )}
         {tab === "relief" && office && (
           <ReliefScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp} />
