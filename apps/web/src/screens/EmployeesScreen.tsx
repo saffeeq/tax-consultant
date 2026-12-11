@@ -1,34 +1,47 @@
 import { useEffect, useState } from "react";
 import { ask, FROM_HERE } from "../platform";
 import { daScales, type DaTable } from "../da";
-import { employees } from "../db";
+import { employees, salaries } from "../db";
+import { rowEarnings } from "../salary";
 import { newEmployee, PAN_RE, type Employee, type Office } from "../model";
 import { Choice, Message, Text } from "../ui";
 
-export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void }) {
+export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void; onOpenRelief: (e: Employee) => void }) {
   const [list, setList] = useState<Employee[]>([]);
   const [edit, setEdit] = useState<Employee | null>(null);
   const [search, setSearch] = useState("");
   const [msg, setMsg] = useState({ text: "", error: false });
+  // Whether the chosen employee has arrears in the open year: then Form 10E is offered.
+  const [hasArrears, setHasArrears] = useState(false);
   const scales = daScales(props.daTables, props.office.state, props.office.fy);
 
   const load = async () => setList(await employees.forOffice(props.office.id));
   useEffect(() => void load(), [props.office.id]);
 
+  useEffect(() => {
+    setHasArrears(false);
+    if (!edit) return;
+    let live = true;
+    salaries.get(edit.id, props.office.fy).then((y) => live && setHasArrears(!!y && (rowEarnings(y.arrears) > 0 || !!y.arrearYears?.length)));
+    return () => { live = false; };
+  }, [edit?.id, props.office.fy]);
+
   const set = <K extends keyof Employee>(k: K) => (v: Employee[K]) => edit && setEdit({ ...edit, [k]: v });
 
-  async function save() {
-    if (!edit) return;
-    if (!edit.name.trim()) return setMsg({ text: "Enter the employee's name.", error: true });
-    // PAN identifies an employee: it is required and may be used only once in an office.
-    if (!edit.pan) return setMsg({ text: "Enter the PAN. Each employee is identified by PAN.", error: true });
-    if (!PAN_RE.test(edit.pan)) return setMsg({ text: "PAN should look like ABCDE1234F.", error: true });
+  /** Save the form. With stay, the form stays open (used before moving to the next or previous employee). */
+  async function save(stay = false): Promise<boolean> {
+    if (!edit) return true;
+    const fail = (text: string) => (setMsg({ text, error: true }), false);
+    if (!edit.name.trim()) return fail("Enter the employee's name.");
+    if (!edit.pan) return fail("Enter the PAN. Each employee is identified by PAN.");
+    if (!PAN_RE.test(edit.pan)) return fail("PAN should look like ABCDE1234F.");
     const dup = list.find((x) => x.pan === edit.pan && x.id !== edit.id);
-    if (dup) return setMsg({ text: `PAN ${edit.pan} is already used by ${dup.name}. One PAN can belong to only one employee.`, error: true });
+    if (dup) return fail(`PAN ${edit.pan} is already used by ${dup.name}. One PAN can belong to only one employee.`);
     await employees.put({ ...edit, name: edit.name.trim().toUpperCase() });
-    setEdit(null);
+    if (!stay) setEdit(null);
     setMsg({ text: "Saved.", error: false });
     await load();
+    return true;
   }
 
   async function remove(e: Employee) {
@@ -40,6 +53,17 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
 
   const q = search.toLowerCase();
   const shown = list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.pan.toLowerCase().includes(q) || e.designation.toLowerCase().includes(q));
+  const at = edit ? shown.findIndex((x) => x.id === edit.id) : -1;
+
+  /** Show the next (+1) or previous (-1) employee in the list; changes made in the form are saved first. */
+  async function step(by: 1 | -1) {
+    const target = shown[at + by];
+    if (!edit || !target) return;
+    const stored = list.find((x) => x.id === edit.id);
+    if (stored && JSON.stringify(stored) !== JSON.stringify(edit) && !(await save(true))) return;
+    setMsg({ text: "", error: false });
+    setEdit(target);
+  }
 
   return (
     <div className="split-layout">
@@ -99,12 +123,20 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
             <Text label="Left during the year on (dd/mm/yyyy, blank if all year)" value={edit.toDate ?? ""} onChange={set("toDate")} placeholder="dd/mm/yyyy" invalid={!!edit.toDate && !DATE_RE.test(edit.toDate)} />
           </div>
           <div className="row">
-            <button onClick={save}>Save employee</button>
+            <button onClick={() => void save()}>Save employee</button>
             <button className="secondary" onClick={() => setEdit(null)}>Cancel</button>
             {list.some((x) => x.id === edit.id) && <button className="secondary" onClick={() => props.onOpenSalary(edit)}>Salary</button>}
+            {hasArrears && <button className="secondary" title="This employee has arrears this year" onClick={() => props.onOpenRelief(edit)}>Form 10E</button>}
             {list.some((x) => x.id === edit.id) && <button className="danger" onClick={() => remove(edit)}>Delete</button>}
           </div>
           <Message {...msg} />
+          {at >= 0 && (
+            <div className="row step-nav">
+              <button className="secondary" disabled={at <= 0} onClick={() => void step(-1)}>&larr; Previous</button>
+              <span className="muted">{at + 1} of {shown.length}</span>
+              <button className="secondary" disabled={at >= shown.length - 1} onClick={() => void step(1)}>Next &rarr;</button>
+            </div>
+          )}
         </div>
       )}
       </div>

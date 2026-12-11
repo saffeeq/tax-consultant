@@ -9,7 +9,7 @@ import { EmployeePicker } from "./EmployeePicker";
 
 const COLS = [...EARNINGS, ...RECOVERIES];
 
-export function SalaryScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; daTables: DaTable[]; onPick: (id: string) => void }) {
+export function SalaryScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; daTables: DaTable[]; onPick: (id: string) => void; onOpenRelief?: () => void }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
   const fy = props.office.fy;
   const { year, status, change } = useSalaryYear(emp, fy);
@@ -44,6 +44,9 @@ export function SalaryScreen(props: { office: Office; employees: Employee[]; emp
               onClick={() => change(fillDa(year, scales[emp?.daScale ?? 0]?.rates ?? scales[0]!.rates))}>
               Fill DA ({scales[emp?.daScale ?? 0]?.name ?? "no table"})
             </button>
+            {props.onOpenRelief && (rowEarnings(year.arrears) > 0 || year.arrearYears.length > 0) && (
+              <button className="secondary" title="Arrears were paid this year: work out relief u/s 89(1)" onClick={props.onOpenRelief}>Form 10E</button>
+            )}
           </>}
         </div>
         {year && (
