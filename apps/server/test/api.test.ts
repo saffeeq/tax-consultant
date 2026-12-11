@@ -24,8 +24,11 @@ beforeEach(() => {
     now: () => clock,
     bcryptRounds: 4,
     noRateLimit: true,
+    latestDesktop: async () => desktopRelease,
   });
 });
+
+let desktopRelease: import("../src/releases.js").DesktopRelease | null = null;
 
 const signup = (email: string, extra: Record<string, unknown> = {}) =>
   request(app).post("/api/auth/signup").send({ name: "Test User", email, password: "secret123", office: "Test School", state: "Kerala", ...extra });
@@ -148,5 +151,46 @@ describe("admin", () => {
     expect(ok.headers["access-control-allow-origin"]).toBe("tauri://localhost");
     const no = await request(app).get("/api/health").set("Origin", "https://evil.example");
     expect(no.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});
+
+describe("desktop releases", () => {
+  it("reads installers from a GitHub release", async () => {
+    const { parseRelease } = await import("../src/releases.js");
+    const r = parseRelease({
+      tag_name: "v0.2.0", published_at: "2026-12-11T10:00:00Z", body: "First release", html_url: "https://github.com/x/y/releases/tag/v0.2.0",
+      assets: [
+        { name: "Tax.Consultant_0.2.0_x64-setup.exe", browser_download_url: "https://x/a.exe", size: 3000000 },
+        { name: "Tax.Consultant_0.2.0_amd64.deb", browser_download_url: "https://x/a.deb", size: 3800000 },
+        { name: "Tax.Consultant_0.2.0_amd64.AppImage", browser_download_url: "https://x/a.AppImage", size: 80000000 },
+        { name: "checksums.txt", browser_download_url: "https://x/c.txt", size: 100 },
+      ],
+    })!;
+    expect(r.version).toBe("0.2.0");
+    expect(r.files.map((f) => f.kind)).toEqual(["windows", "deb", "appimage"]);
+  });
+
+  it("caches GitHub's answer and keeps it when GitHub is down", async () => {
+    const { releaseSource } = await import("../src/releases.js");
+    let calls = 0, up = true, t = 0;
+    const fake = (async () => {
+      calls++;
+      if (!up) throw new Error("offline");
+      return new Response(JSON.stringify({ tag_name: "v0.2.0", assets: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const latest = releaseSource("x/y", fake, () => t);
+    expect((await latest())!.version).toBe("0.2.0");
+    await latest();
+    expect(calls).toBe(1);
+    t += 16 * 60 * 1000;
+    up = false;
+    expect((await latest())!.version).toBe("0.2.0");
+  });
+
+  it("serves the latest release, or 404 before the first one", async () => {
+    desktopRelease = null;
+    expect((await request(app).get("/api/desktop/latest")).status).toBe(404);
+    desktopRelease = { version: "0.2.0", publishedAt: "", notes: "", pageUrl: "", files: [] };
+    expect((await request(app).get("/api/desktop/latest")).body.version).toBe("0.2.0");
   });
 });

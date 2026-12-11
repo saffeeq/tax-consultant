@@ -80,3 +80,35 @@ export async function ask(question: string): Promise<boolean> {
 /** "on this computer" or "in this browser", for messages about where data is kept. */
 export const HERE = isDesktop ? "on this computer" : "in this browser";
 export const FROM_HERE = isDesktop ? "from this computer" : "from this browser";
+
+/** Opens a web page in the computer's browser (desktop) or a new tab. */
+export async function openExternal(url: string) {
+  if (!isDesktop) return void window.open(url, "_blank", "noopener");
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(url);
+}
+
+/** true when version a is newer than b ("0.10.0" > "0.9.3"). */
+export function isNewer(a: string, b: string) {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+
+export const DOWNLOAD_PAGE = "https://tax.keralaservice.org/download";
+
+/** Desktop app: the newer version on the download page, if there is one (null offline or when up to date). */
+export async function newerDesktopVersion(current: string): Promise<string | null> {
+  if (!isDesktop) return null;
+  try {
+    const res = await platformFetch(`${SERVER_URL}/api/desktop/latest`, { method: "GET" });
+    if (!res.ok) return null;
+    const { version } = (await res.json()) as { version?: string };
+    return version && isNewer(version, current) ? version : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,12 +1,23 @@
 # Builds the desktop installers on Windows and Ubuntu for every pull request that touches the apps,
 # so a change that breaks either build is seen before merging. The installers are kept as
-# downloadable artifacts of the run for 14 days (for testing only; releases come later).
+# downloadable artifacts of the run for 14 days.
+# Run it by hand on main with "publish" ticked to release the version in apps/desktop/package.json
+# to the public saffeeq/tax-consultant-releases repository (needs the RELEASES_TOKEN secret).
 name: Desktop build
 
 on:
   pull_request:
     paths: ["apps/desktop/**", "apps/web/**", "packages/engine/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this version for download"
+        type: boolean
+        default: false
+      notes:
+        description: "What changed in this version (shown on the release)"
+        type: string
+        default: ""
 
 jobs:
   build:
@@ -48,3 +59,39 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
             apps/desktop/src-tauri/target/release/bundle/deb/*.deb
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(node -p "require('./apps/desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Name files and checksums
+        run: |
+          mkdir out
+          find files -type f \( -name "*.exe" -o -name "*.deb" -o -name "*.AppImage" \) | while read -r f; do
+            cp "$f" "out/$(basename "$f" | tr ' ' '.')"
+          done
+          ls out | grep -q "_${{ steps.v.outputs.version }}_" || { echo "No installers for ${{ steps.v.outputs.version }}"; exit 1; }
+          (cd out && sha256sum * > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          repository: saffeeq/tax-consultant-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: v${{ steps.v.outputs.version }}
+          target_commitish: main
+          name: Tax Consultant ${{ steps.v.outputs.version }}
+          body: |
+            ${{ inputs.notes }}
+
+            Download page: https://tax.keralaservice.org/download
+
+            - Windows 10/11: the .exe installer
+            - Ubuntu 22.04+: the .deb package, or the AppImage to run without installing
+          files: out/*

@@ -1,13 +1,13 @@
 import { getRulePack } from "@tax-consultant/engine";
 import { ask } from "./platform";
 import { useEffect, useState } from "react";
-import { session, type SessionUser } from "./api";
+import { APP_VERSION, session, type SessionUser } from "./api";
 import type { DaTable } from "./da";
 import { daTables as daStore, employees as empStore, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
 import { newEmployee, newOffice as blankOffice, type Employee, type Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
 import { autoBackupNow } from "./backup";
-import { beforeClose, isDesktop } from "./platform";
+import { beforeClose, DOWNLOAD_PAGE, isDesktop, newerDesktopVersion, openExternal } from "./platform";
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
@@ -33,6 +33,7 @@ export function App() {
   const [newOffice, setNewOffice] = useState(false);
   const [rulesNotice, setRulesNotice] = useState<RulesUpdate | null>(null);
   const [quick, setQuick] = useState(false);
+  const [newVersion, setNewVersion] = useState<string | null>(null);
 
   const office = allOffices.find((o) => o.id === officeId) ?? null;
 
@@ -76,10 +77,14 @@ export function App() {
     void meta.get<string>("lastAutoBackup").then((last) => {
       if (!last || last.slice(0, 10) !== new Date().toISOString().slice(0, 10)) void autoBackupNow().catch(() => undefined);
     });
+    const look = () => void newerDesktopVersion(APP_VERSION).then(setNewVersion);
+    look();
+    const timer = setInterval(look, 6 * 3600 * 1000);
     void beforeClose(async () => {
       if (inQuickDb()) await leaveQuickDb();
       else await autoBackupNow();
     });
+    return () => clearInterval(timer);
   }, []);
 
   // Quick mode (desktop app, no login): one person's statement and Form 10E in a throw-away database.
@@ -149,6 +154,13 @@ export function App() {
         ))}
       </nav>
       <div className="page">
+        {newVersion && (
+          <div className="banner no-print">
+            A new version of Tax Consultant ({newVersion}) is available. You have {APP_VERSION}.{" "}
+            <button className="link" onClick={() => void openExternal(DOWNLOAD_PAGE)}>Open the download page</button>{" "}
+            <button className="link" onClick={() => setNewVersion(null)}>Later</button>
+          </div>
+        )}
         {rulesNotice && (
           <div className="banner no-print">
             Tax rules were updated to version {rulesNotice.version} (changes for FY {rulesNotice.changedYears.join(", ")}).
@@ -188,7 +200,7 @@ export function App() {
           <ReportsScreen key={office.id} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
         {tab === "admin" && user?.role === "admin" && <AdminScreen />}
-        {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
+        {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} />}
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
         <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {quick ? "Quick mode: nothing is saved." : isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>
       </div>

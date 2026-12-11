@@ -124,6 +124,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![save_file, print_page, write_backup, list_backups, read_backup])
         .run(tauri::generate_context!())
         .expect("error while running Tax Consultant");

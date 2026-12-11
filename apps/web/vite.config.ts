@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+// One version number for the web and desktop apps: apps/desktop/package.json (Tauri reads it too).
+const version = JSON.parse(readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8")).version as string;
+
 export default defineConfig({
   plugins: [react()],
+  define: { __APP_VERSION__: JSON.stringify(version) },
   // The web app lives at /app on the same address as the server (tax.keralaservice.org/app/).
   base: "/app/",
   resolve: {
