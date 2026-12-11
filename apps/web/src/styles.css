@@ -412,3 +412,9 @@ th.h-named .ch span { white-space:normal; max-width:110px; }
 .saved-key span { margin-left:auto; font-weight:600; color:var(--brand); }
 .side-item.saved { background:#dcfce7; border-color:#bbf7d0; }
 .saved-note { background:#dcfce7; border:1px solid #86efac; color:#14532d; border-radius:8px; padding:8px 12px; margin:-4px 0 12px; font-weight:500; }
+/* Admin: users list */
+.users-table td { font-size:13.5px; white-space:nowrap; }
+.users-table td:nth-child(4) { white-space:normal; min-width:160px; }
+.users-table .tag { margin-left:6px; font-size:11px; padding:1px 6px; }
+.users-table .tag.off { background:#fee2e2; border-color:#fca5a5; }
+.users-table tr.muted td { color:var(--muted); }

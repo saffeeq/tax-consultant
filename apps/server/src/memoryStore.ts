@@ -1,4 +1,4 @@
-import { APPS, type App, type AppVersion, type NewUser, type RulePackRow, type Stats, type Store, type User, type UserListItem } from "./types.js";
+import { APPS, type App, type AppVersion, type NewUser, type RulePackRow, type Stats, type Store, type User, type UserListItem, type UserSort } from "./types.js";
 
 const DAY = 86400000;
 
@@ -61,9 +61,11 @@ export class MemoryStore implements Store {
       byState: [...states].map(([state, users]) => ({ state, users })).sort((a, b) => b.users - a.users),
     };
   }
-  async listUsers(search: string, limit: number, offset: number) {
+  async listUsers(search: string, limit: number, offset: number, sort: UserSort = "new") {
     const q = search.toLowerCase();
     const all = this.users.filter((u) => !q || [u.name, u.email, u.office ?? ""].some((s) => s.toLowerCase().includes(q)));
+    const t = (d: Date | null) => d?.getTime() ?? -Infinity;
+    all.sort((a, b) => (sort === "seen" ? t(b.lastSeenAt) - t(a.lastSeenAt) : 0) || t(b.createdAt) - t(a.createdAt) || b.id - a.id);
     const users: UserListItem[] = all.slice(offset, offset + limit).map((u) => ({
       id: u.id, name: u.name, email: u.email, office: u.office, state: u.state, role: u.role, disabled: u.disabled,
       createdAt: u.createdAt, lastSeenAt: u.lastSeenAt, apps: this.usage.filter((r) => r.userId === u.id).map((r) => r.app),
