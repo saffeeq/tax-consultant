@@ -11,7 +11,7 @@ export interface RulesUpdate {
 }
 
 /** Load the last downloaded rule pack (works offline), then check the server for a newer one. */
-export async function syncRules(token: string): Promise<RulesUpdate> {
+export async function syncRules(token: string | null): Promise<RulesUpdate> {
   const saved = await meta.get<RulePack>("rulePack");
   if (saved && saved.rulesVersion !== getRulePack().rulesVersion) {
     try {
@@ -22,8 +22,15 @@ export async function syncRules(token: string): Promise<RulesUpdate> {
   }
   let changedYears: string[] = [];
   try {
-    const { rulesVersion, token: fresh } = await auth.ping(token);
-    if (fresh) session.renew(fresh);
+    let rulesVersion: string | null;
+    if (token) {
+      const r = await auth.ping(token);
+      rulesVersion = r.rulesVersion;
+      if (r.token) session.renew(r.token);
+    } else {
+      // Quick mode has no sign-in: just look at the latest published rules.
+      rulesVersion = ((await auth.latestRules()) as RulePack).rulesVersion;
+    }
     if (rulesVersion && rulesVersion !== getRulePack().rulesVersion) {
       const before = getRulePack();
       const pack = (await auth.latestRules()) as RulePack;

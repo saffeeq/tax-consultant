@@ -1,4 +1,5 @@
 import { bundledRules, computeStatement, diffRulePacks, getRulePack, validateRulePack, type RuleChange, type RulePack } from "@tax-consultant/engine";
+import { ask } from "../platform";
 import { saveFile } from "../platform";
 import { useEffect, useState } from "react";
 import { admin, auth, session, type PublishedPack } from "../api";
@@ -47,7 +48,7 @@ export function AdminScreen() {
 
   async function publish() {
     if (!cand || cand.errors.length) return;
-    if (!window.confirm(`Publish tax rules ${cand.pack.rulesVersion} to all apps? Every web, desktop and mobile app will use them from its next check.`)) return;
+    if (!(await ask(`Publish tax rules ${cand.pack.rulesVersion} to all apps? Every web, desktop and mobile app will use them from its next check.`))) return;
     setBusy(true);
     try {
       await admin.publishRules(token, cand.pack);
@@ -62,7 +63,7 @@ export function AdminScreen() {
   }
 
   async function withdraw(v: string) {
-    if (!window.confirm(`Withdraw rules ${v}? Apps go back to the previous published version.`)) return;
+    if (!(await ask(`Withdraw rules ${v}? Apps go back to the previous published version.`))) return;
     try {
       const r = await admin.withdrawRules(token, v);
       setMsg({ text: `Withdrawn. Apps will now use ${r.current ?? "the rules built into the app"}.`, error: false });

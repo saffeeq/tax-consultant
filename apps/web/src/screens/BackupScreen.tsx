@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ask } from "../platform";
 import { backupFileName, exportAll, importAll, parseBackup } from "../backup";
 import { employees, meta, offices, salaries } from "../db";
 import { importTdsConsultant } from "../importExcel";
@@ -25,7 +26,7 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
   async function restoreAuto(name: string) {
     try {
       const b = parseBackup(await autoBackups.read(name));
-      if (!window.confirm(`Replace ALL data on this computer with the automatic backup ${name} (${b.offices.length} offices, ${b.employees.length} employees)?`)) return;
+      if (!(await ask(`Replace ALL data on this computer with the automatic backup ${name} (${b.offices.length} offices, ${b.employees.length} employees)?`))) return;
       await importAll(b, "replace");
       setMsg({ text: `Restored ${b.offices.length} offices and ${b.employees.length} employees from ${name}.`, error: false });
       onRestored();
@@ -37,7 +38,7 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
   async function restore(file: File, mode: "replace" | "merge") {
     try {
       const b = parseBackup(await file.text());
-      if (mode === "replace" && !window.confirm(`Replace ALL data ${isDesktop ? "on this computer" : "in this browser"} with the backup?`)) return;
+      if (mode === "replace" && !(await ask(`Replace ALL data ${isDesktop ? "on this computer" : "in this browser"} with the backup?`))) return;
       await importAll(b, mode);
       setMsg({ text: `Restored ${b.offices.length} offices and ${b.employees.length} employees.`, error: false });
       onRestored();
@@ -55,7 +56,7 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
   async function importExcel(file: File) {
     try {
       const r = importTdsConsultant(readXlsx(new Uint8Array(await file.arrayBuffer())));
-      if (!window.confirm(`Import office "${r.office.name}" (FY ${r.office.fy}) with ${r.employees.length} employees? It is added as a new office; your other data is not changed.`)) return;
+      if (!(await ask(`Import office "${r.office.name}" (FY ${r.office.fy}) with ${r.employees.length} employees? It is added as a new office; your other data is not changed.`))) return;
       await offices.put(r.office);
       for (const e of r.employees) await employees.put(e);
       for (const y of r.salaries) await salaries.put(y);

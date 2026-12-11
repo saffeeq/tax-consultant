@@ -64,3 +64,19 @@ export async function beforeClose(fn: () => Promise<void>) {
     }
   });
 }
+
+/**
+ * Ask a yes/no question. Always await it: in the desktop app window.confirm shows a native dialog and
+ * returns a Promise, so using it without await would act as if the user had said yes.
+ */
+export async function ask(question: string): Promise<boolean> {
+  try {
+    return Boolean(await (window.confirm(question) as boolean | Promise<boolean>));
+  } catch {
+    return false; // could not show the question: treat as "no"
+  }
+}
+
+/** "on this computer" or "in this browser", for messages about where data is kept. */
+export const HERE = isDesktop ? "on this computer" : "in this browser";
+export const FROM_HERE = isDesktop ? "from this computer" : "from this browser";

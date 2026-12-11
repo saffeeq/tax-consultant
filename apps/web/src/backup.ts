@@ -1,4 +1,4 @@
-import { db, meta } from "./db";
+import { db, inQuickDb, meta } from "./db";
 import { autoBackups, isDesktop } from "./platform";
 import type { DaTable } from "./da";
 import type { Employee, Office, SalaryYear } from "./model";
@@ -58,7 +58,7 @@ export function backupFileName(date = new Date()) {
 
 /** Desktop app: write today's automatic backup (Documents/Tax Consultant Backups). Skipped when there is no data. */
 export async function autoBackupNow(): Promise<void> {
-  if (!isDesktop) return;
+  if (!isDesktop || inQuickDb()) return;
   const data = await exportAll();
   if (!data.offices.length && !data.employees.length) return;
   await autoBackups.write(JSON.stringify(data));
