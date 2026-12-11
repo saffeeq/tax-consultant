@@ -62,6 +62,9 @@ export function Login({ onSignedIn, onQuick }: { onSignedIn: (u: SessionUser) =>
           </div>
         </div>
       )}
+      {!isDesktop && (
+        <p className="muted">Office with many staff? <a href="/download">Download the desktop app</a> for Windows and Ubuntu.</p>
+      )}
       <p className="muted">The server keeps only your name, email, office and state. Salary and tax data stay {isDesktop ? "on this computer" : "in this browser"}.</p>
     </div>
   );

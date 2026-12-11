@@ -6,6 +6,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import jwt from "jsonwebtoken";
 import type { Mailer } from "./mailer.js";
 import { rateLimit } from "./rateLimit.js";
+import { releaseSource, type DesktopRelease } from "./releases.js";
 import { APPS, PLATFORMS, type App, type Platform, type Store, type User } from "./types.js";
 
 export interface AppDeps {
@@ -17,6 +18,8 @@ export interface AppDeps {
   allowedOrigins: string[];
   now?: () => Date;
   bcryptRounds?: number;
+  /** Latest desktop release (defaults to the public GitHub releases repository). */
+  latestDesktop?: () => Promise<DesktopRelease | null>;
   /** Turn off rate limiting (tests). */
   noRateLimit?: boolean;
 }
@@ -153,6 +156,17 @@ export function createApp(deps: AppDeps) {
     if (!pack) return res.status(404).json({ error: "No rule pack published yet." });
     res.setHeader("ETag", `"${pack.rulesVersion}"`);
     res.type("application/json").send(pack.body);
+  }));
+
+  const latestDesktop = deps.latestDesktop ?? releaseSource("saffeeq/tax-consultant-releases");
+  api.get("/desktop/latest", wrap(async (_req, res) => {
+    try {
+      const r = await latestDesktop();
+      if (!r) return res.status(404).json({ error: "No desktop release yet." });
+      res.json(r);
+    } catch {
+      res.status(503).json({ error: "Could not check for the latest version. Try again later." });
+    }
   }));
 
   api.get("/app-versions", wrap(async (_req, res) => res.json({ versions: await store.getAppVersions() })));

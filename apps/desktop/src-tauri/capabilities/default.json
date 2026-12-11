@@ -7,6 +7,10 @@
     "core:default",
     "dialog:default",
     {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://tax.keralaservice.org/*" }]
+    },
+    {
       "identifier": "http:default",
       "allow": [{ "url": "https://tax.keralaservice.org/*" }, { "url": "http://localhost:3000/*" }]
     }

@@ -22,3 +22,13 @@ describe("quick mode storage", () => {
     await leaveQuickDb();
   });
 });
+
+describe("version check", () => {
+  it("compares versions number by number", async () => {
+    const { isNewer } = await import("../src/platform");
+    expect(isNewer("0.10.0", "0.9.3")).toBe(true);
+    expect(isNewer("0.2.0", "0.2.0")).toBe(false);
+    expect(isNewer("0.2.1", "0.3")).toBe(false);
+    expect(isNewer("1.0", "0.9.9")).toBe(true);
+  });
+});

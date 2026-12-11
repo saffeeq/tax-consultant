@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tax Consultant: download the desktop app</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:20px 0; }
+  .dl .card { display:flex; flex-direction:column; gap:8px; }
+  .dl .card.mine { border-color:var(--brand); box-shadow:0 0 0 2px #0f766e22; }
+  .dl a.btn { display:inline-block; text-align:center; padding:11px; background:var(--brand); color:#fff; border-radius:8px; text-decoration:none; font-weight:600; }
+  .dl a.btn.alt { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+  ol li { margin:6px 0; }
+  h2 { font-size:17px; margin:24px 0 8px; }
+  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>Tax Consultant</header>
+<main class="wide">
+  <h1>Download the desktop app <span id="ver" class="muted"></span></h1>
+  <p>Free. For offices that keep all their staff on one computer. Salary and tax data stay on that computer; only your sign-in goes to the server. It also has a <b>quick mode</b> for one person's statement and Form 10E without signing in.</p>
+  <p id="msg" class="msg">Looking for the latest version…</p>
+
+  <div class="dl hidden" id="cards">
+    <div class="card" id="c-windows">
+      <b style="font-size:18px">Windows 10 or 11</b>
+      <span class="muted" id="s-windows"></span>
+      <a class="btn" id="a-windows" href="#">Download for Windows</a>
+    </div>
+    <div class="card" id="c-deb">
+      <b style="font-size:18px">Ubuntu 22.04 or newer</b>
+      <span class="muted" id="s-deb"></span>
+      <a class="btn" id="a-deb" href="#">Download .deb (install)</a>
+      <a class="btn alt" id="a-appimage" href="#">AppImage (runs without installing)</a>
+    </div>
+  </div>
+
+  <h2>Installing on Windows</h2>
+  <ol>
+    <li>Open the downloaded file <code>Tax Consultant_…_x64-setup.exe</code>.</li>
+    <li>Windows may show a blue box, "Windows protected your PC", because the app is new and free. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>Follow the installer. The app appears in the Start menu as <b>Tax Consultant</b>.</li>
+  </ol>
+
+  <h2>Installing on Ubuntu</h2>
+  <ol>
+    <li>Double-click the downloaded <code>.deb</code> file and click <b>Install</b>, or in a terminal run <code>sudo apt install ./Tax*.deb</code> in the Downloads folder.</li>
+    <li>Or use the AppImage: right-click it, Properties, turn on <b>Allow executing as program</b> (or run <code>chmod +x Tax*.AppImage</code>), then double-click it.</li>
+  </ol>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>The app saves an automatic backup every day in <code>Documents/Tax Consultant Backups</code>. To move to a new computer, use <b>Backup &gt; Save backup file</b> and restore it there.</li>
+    <li>When a new version is out, the app tells you. Download it from this page and install it over the old one; your data stays.</li>
+    <li>Older computers (Windows 7 or 8, Ubuntu 20.04) can use the <a href="/app/">web app</a> in a browser instead.</li>
+  </ul>
+</main>
+<script type="module">
+import { api, show } from "/api.js";
+const msg = document.getElementById("msg");
+const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
+try {
+  const r = await api("/desktop/latest");
+  document.getElementById("ver").textContent = `version ${r.version}`;
+  const by = Object.fromEntries(r.files.map((f) => [f.kind, f]));
+  for (const k of ["windows", "deb", "appimage"]) {
+    const a = document.getElementById(`a-${k}`);
+    if (by[k]) a.href = by[k].url; else a.classList.add("hidden");
+  }
+  if (by.windows) document.getElementById("s-windows").textContent = `${by.windows.name}, ${mb(by.windows.size)}`;
+  if (by.deb) document.getElementById("s-deb").textContent = `${by.deb.name}, ${mb(by.deb.size)}`;
+  const linux = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+  document.getElementById(linux ? "c-deb" : "c-windows").classList.add("mine");
+  document.getElementById("cards").classList.remove("hidden");
+  msg.textContent = r.publishedAt ? `Released ${new Date(r.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.` : "";
+} catch (e) {
+  show(msg, e.message, true);
+}
+</script>
+</body>
+</html>
