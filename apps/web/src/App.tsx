@@ -5,6 +5,8 @@ import type { DaTable } from "./da";
 import { daTables as daStore, employees as empStore, meta, offices as officeStore } from "./db";
 import type { Employee, Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
+import { autoBackupNow } from "./backup";
+import { beforeClose, isDesktop } from "./platform";
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
@@ -51,6 +53,11 @@ export function App() {
     const check = () => {
       const t = session.token();
       if (t) syncRules(t).then((u) => {
+        if (u.signedOut) {
+          session.clear();
+          setUser(null);
+          return;
+        }
         setRulesVersion(u.version);
         if (u.changedYears.length) setRulesNotice(u);
       });
@@ -61,13 +68,22 @@ export function App() {
     return () => clearInterval(timer);
   }, [user]);
 
+  // Desktop app: an automatic backup once a day on start and every time the window closes.
+  useEffect(() => {
+    if (!isDesktop) return;
+    void meta.get<string>("lastAutoBackup").then((last) => {
+      if (!last || last.slice(0, 10) !== new Date().toISOString().slice(0, 10)) void autoBackupNow().catch(() => undefined);
+    });
+    void beforeClose(autoBackupNow);
+  }, []);
+
   useEffect(() => {
     if (officeId) empStore.forOffice(officeId).then(setEmps);
   }, [tab, officeId]);
 
   if (!user) return <Login onSignedIn={setUser} />;
 
-  const backupOld = !lastBackup || Date.now() - Date.parse(lastBackup) > 14 * 86400000;
+  const backupOld = !isDesktop && (!lastBackup || Date.now() - Date.parse(lastBackup) > 14 * 86400000);
 
   return (
     <>
@@ -132,7 +148,7 @@ export function App() {
         {tab === "admin" && user.role === "admin" && <AdminScreen />}
         {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
-        <p className="muted no-print">Tax rules {rulesVersion || "built in"}. Data is kept in this browser only.</p>
+        <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>
       </div>
     </>
   );

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Tax Consultant",
+  "version": "0.2.0",
+  "identifier": "org.keralaservice.taxconsultant",
+  "build": {
+    "beforeBuildCommand": "pnpm run web",
+    "beforeDevCommand": "pnpm --filter @tax-consultant/web exec vite --port 5174 --strictPort --base /",
+    "devUrl": "http://localhost:5174",
+    "frontendDist": "../web-dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Tax Consultant",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "maximized": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https://tax.keralaservice.org"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "appimage"],
+    "category": "Finance",
+    "shortDescription": "Income tax statements, Form 16/130 and TDS reports",
+    "longDescription": "Free income tax calculator for salaried employees and offices: statements under both regimes, Form 10E relief, Form 16/130, 12BB/124 and quarterly TDS reports. Salary and tax data stay on this computer.",
+    "publisher": "keralaservice.org",
+    "homepage": "https://tax.keralaservice.org",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["English"] },
+      "webviewInstallMode": { "type": "downloadBootstrapper" }
+    },
+    "linux": {
+      "deb": { "depends": [] }
+    }
+  }
+}

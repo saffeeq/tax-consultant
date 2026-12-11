@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { printPage } from "../platform";
 import { offices, salaries } from "../db";
 import { amt, yearLabel } from "../format";
 import { MONTHS, newSalaryYear, type Employee, type Office } from "../model";
@@ -97,7 +98,7 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
               <select style={{ width: 160 }} value={month} onChange={(e) => setMonth(Number(e.target.value))}>
                 {MONTHS.map((_, i) => <option key={i} value={i}>{monthName(fy, i)}</option>)}
               </select>
-              <button className="secondary" onClick={() => window.print()}>Print</button>
+              <button className="secondary" onClick={printPage}>Print</button>
               <button className="secondary" onClick={downloadConsolidated}>Download Excel</button>
             </div>
             <p className="muted">"Tax already deducted" counts TDS entered for months before {monthName(fy, month)}. "TDS for the month" spreads the balance over the remaining {12 - month} month(s), rounded up to the rupee.</p>
@@ -127,7 +128,7 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
                 <option value="all">All employees ({employees.length})</option>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
               </select>
-              <button className="secondary" disabled={!picked.length} onClick={() => window.print()}>Print</button>
+              <button className="secondary" disabled={!picked.length} onClick={printPage}>Print</button>
             </div>
             {kind === "form16" && (
               <>

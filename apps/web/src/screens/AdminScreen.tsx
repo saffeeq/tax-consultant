@@ -1,4 +1,5 @@
 import { bundledRules, computeStatement, diffRulePacks, getRulePack, validateRulePack, type RuleChange, type RulePack } from "@tax-consultant/engine";
+import { saveFile } from "../platform";
 import { useEffect, useState } from "react";
 import { admin, auth, session, type PublishedPack } from "../api";
 import { amt } from "../format";
@@ -73,9 +74,7 @@ export function AdminScreen() {
 
   function downloadCurrent() {
     const pack = current ?? getRulePack();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(pack, null, 1)], { type: "application/json" }));
-    Object.assign(document.createElement("a"), { href: url, download: `tax-rules-${pack.rulesVersion}.json` }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveFile(`tax-rules-${pack.rulesVersion}.json`, JSON.stringify(pack, null, 1), "application/json");
   }
 
   const changedYears = cand ? [...new Set(cand.changes.map((c) => c.fy))] : [];

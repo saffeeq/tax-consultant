@@ -1,4 +1,5 @@
 import type { Regime, Relief89Result } from "@tax-consultant/engine";
+import { printPage } from "../platform";
 import { useMemo } from "react";
 import { amt, form10E, yearLabel } from "../format";
 import { useSalaryYear } from "../hooks/useSalaryYear";
@@ -51,7 +52,7 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
           <h1 style={{ margin: 0 }}>Relief u/s 89(1), {form10E(fy)}</h1>
           <EmployeePicker employees={props.employees} value={emp.id} onPick={props.onPick} />
           <SaveStatus status={status} />
-          <button className="secondary" disabled={!relief} onClick={() => window.print()}>Print Form</button>
+          <button className="secondary" disabled={!relief} onClick={printPage}>Print Form</button>
         </div>
         {result && "error" in result && <Message text={result.error} error />}
         <p className="muted">

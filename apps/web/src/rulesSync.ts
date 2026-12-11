@@ -1,11 +1,13 @@
 import { diffRulePacks, getRulePack, setRulePack, type RulePack } from "@tax-consultant/engine";
-import { auth } from "./api";
+import { auth, session } from "./api";
 import { meta } from "./db";
 
 export interface RulesUpdate {
   version: string;
   /** Financial years whose rules changed in the update just installed (empty if nothing new arrived). */
   changedYears: string[];
+  /** The server said the sign-in is no longer valid (expired after 30 days without use, or account disabled). */
+  signedOut?: boolean;
 }
 
 /** Load the last downloaded rule pack (works offline), then check the server for a newer one. */
@@ -20,7 +22,8 @@ export async function syncRules(token: string): Promise<RulesUpdate> {
   }
   let changedYears: string[] = [];
   try {
-    const { rulesVersion } = await auth.ping(token);
+    const { rulesVersion, token: fresh } = await auth.ping(token);
+    if (fresh) session.renew(fresh);
     if (rulesVersion && rulesVersion !== getRulePack().rulesVersion) {
       const before = getRulePack();
       const pack = (await auth.latestRules()) as RulePack;
@@ -28,8 +31,9 @@ export async function syncRules(token: string): Promise<RulesUpdate> {
       await meta.set("rulePack", pack);
       changedYears = [...new Set(diffRulePacks(before, pack).map((c) => c.fy))];
     }
-  } catch {
-    /* offline: carry on with what we have */
+  } catch (e) {
+    // Offline: carry on with what we have. 401: the sign-in has expired.
+    if ((e as { status?: number }).status === 401) return { version: getRulePack().rulesVersion, changedYears, signedOut: true };
   }
   return { version: getRulePack().rulesVersion, changedYears };
 }

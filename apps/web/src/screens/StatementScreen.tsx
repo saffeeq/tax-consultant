@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { printPage } from "../platform";
 import { employees as empStore } from "../db";
 import { amt } from "../format";
 import { useSalaryYear } from "../hooks/useSalaryYear";
@@ -51,7 +52,7 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
           <h1 style={{ margin: 0 }}>Statement FY {props.office.fy}</h1>
           <EmployeePicker employees={props.employees} value={emp.id} onPick={props.onPick} />
           <SaveStatus status={status} />
-          <button className="secondary" disabled={!chosen} onClick={() => window.print()}>Print statement</button>
+          <button className="secondary" disabled={!chosen} onClick={printPage}>Print statement</button>
         </div>
         <Message text={error} error />
         <p className="muted">Salary, GPF, LIC, SLI, GIS, GPAIS (80C), NPS, Medisep (80D) and TDS come from the Salary tab. Enter the rest here.{!isOld && " In the new regime most deductions are not allowed; they are kept for comparison."}</p>

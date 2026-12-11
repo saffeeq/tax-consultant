@@ -144,7 +144,8 @@ export function createApp(deps: AppDeps) {
   api.post("/ping", auth, wrap(async (req, res) => {
     await store.recordUsage(req.user!.id, appOf(req.body?.app), clean(req.body?.appVersion, 30) || null);
     const pack = await store.latestRulePack();
-    res.json({ ok: true, rulesVersion: pack?.rulesVersion ?? null });
+    // A fresh token on every check keeps an app that is used at least once a month signed in.
+    res.json({ ok: true, rulesVersion: pack?.rulesVersion ?? null, token: issueToken(req.user!) });
   }));
 
   api.get("/rules/latest", wrap(async (_req, res) => {

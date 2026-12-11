@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { backupFileName, exportAll, importAll, parseBackup } from "../backup";
 import { employees, meta, offices, salaries } from "../db";
 import { importTdsConsultant } from "../importExcel";
 import { readXlsx } from "../xlsx/read";
 import { Message } from "../ui";
+import { autoBackups, isDesktop, saveFile, type AutoBackup } from "../platform";
 
 export function BackupScreen({ onRestored }: { onRestored: () => void }) {
   const [msg, setMsg] = useState({ text: "", error: false });
@@ -11,18 +12,32 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
 
   async function download() {
     const data = await exportAll();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: backupFileName() });
-    a.click();
-    URL.revokeObjectURL(url);
+    if (!(await saveFile(backupFileName(), JSON.stringify(data), "application/json"))) return;
     await meta.set("lastBackup", new Date().toISOString());
     setMsg({ text: `Saved ${data.offices.length} offices, ${data.employees.length} employees. Keep the file safe; it holds PAN and salary details.`, error: false });
+  }
+
+  const [auto, setAuto] = useState<{ folder: string; files: AutoBackup[] } | null>(null);
+  useEffect(() => {
+    if (isDesktop) autoBackups.list().then(setAuto).catch(() => setAuto(null));
+  }, []);
+
+  async function restoreAuto(name: string) {
+    try {
+      const b = parseBackup(await autoBackups.read(name));
+      if (!window.confirm(`Replace ALL data on this computer with the automatic backup ${name} (${b.offices.length} offices, ${b.employees.length} employees)?`)) return;
+      await importAll(b, "replace");
+      setMsg({ text: `Restored ${b.offices.length} offices and ${b.employees.length} employees from ${name}.`, error: false });
+      onRestored();
+    } catch (e) {
+      setMsg({ text: (e as Error).message, error: true });
+    }
   }
 
   async function restore(file: File, mode: "replace" | "merge") {
     try {
       const b = parseBackup(await file.text());
-      if (mode === "replace" && !window.confirm("Replace ALL data in this browser with the backup?")) return;
+      if (mode === "replace" && !window.confirm(`Replace ALL data ${isDesktop ? "on this computer" : "in this browser"} with the backup?`)) return;
       await importAll(b, mode);
       setMsg({ text: `Restored ${b.offices.length} offices and ${b.employees.length} employees.`, error: false });
       onRestored();
@@ -65,7 +80,11 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
     <>
     <div className="box">
       <h1>Backup and restore</h1>
-      <p>Your data is stored only in this browser. Clearing browser data, or using another computer, loses it. Save a backup file regularly.</p>
+      {isDesktop ? (
+        <p>Your data is stored only on this computer. The app also saves an automatic backup every day (see below). To move to another computer, save a backup file and restore it there.</p>
+      ) : (
+        <p>Your data is stored only in this browser. Clearing browser data, or using another computer, loses it. Save a backup file regularly.</p>
+      )}
       <div className="row">
         <button onClick={download}>Save backup file</button>
         <button className="secondary" onClick={() => pick("merge")}>Restore and add to current data</button>
@@ -73,6 +92,27 @@ export function BackupScreen({ onRestored }: { onRestored: () => void }) {
       </div>
       <Message {...msg} />
     </div>
+    {isDesktop && auto && (
+      <div className="box">
+        <h1>Automatic backups</h1>
+        <p>Saved when the app starts each day and when it closes, in <code>{auto.folder}</code>. The newest 30 are kept.</p>
+        {auto.files.length ? (
+          <table>
+            <thead><tr><th>File</th><th>Saved</th><th className="num">Size</th><th></th></tr></thead>
+            <tbody>
+              {auto.files.map((f) => (
+                <tr key={f.name}>
+                  <td>{f.name}</td>
+                  <td>{new Date(f.modified).toLocaleString("en-IN")}</td>
+                  <td className="num">{Math.max(1, Math.round(f.size / 1024))} KB</td>
+                  <td><button className="link" onClick={() => restoreAuto(f.name)}>Restore</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="muted">None yet.</p>}
+      </div>
+    )}
     <div className="box">
       <h1>Import from the TDS Consultant Excel tool</h1>
       <p>

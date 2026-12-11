@@ -1,3 +1,4 @@
+import { saveFile } from "../platform";
 import { strToU8, zipSync } from "fflate";
 
 export type Cell = string | number | null | undefined;
@@ -81,11 +82,7 @@ ${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
   return zipSync(files, { level: 6 });
 }
 
-/** Offer the file as a download in the browser. */
+/** Offer the file as a download (browser) or a Save dialog (desktop app). */
 export function downloadXlsx(fileName: string, sheets: SheetData[]) {
-  const blob = new Blob([writeXlsx(sheets) as Uint8Array<ArrayBuffer>], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return saveFile(fileName, writeXlsx(sheets), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }

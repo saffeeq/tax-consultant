@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { auth, session, type SessionUser } from "../api";
 import { Message, Text } from "../ui";
+import { isDesktop } from "../platform";
 
 export function Login({ onSignedIn }: { onSignedIn: (u: SessionUser) => void }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
@@ -53,7 +54,7 @@ export function Login({ onSignedIn }: { onSignedIn: (u: SessionUser) => void }) 
         {mode !== "signup" && <button className="link" onClick={() => setMode("signup")}>Create account</button>}
         {mode !== "forgot" && <button className="link" onClick={() => setMode("forgot")}>Forgot password?</button>}
       </div>
-      <p className="muted">The server keeps only your name, email, office and state. Salary and tax data stay in this browser.</p>
+      <p className="muted">The server keeps only your name, email, office and state. Salary and tax data stay {isDesktop ? "on this computer" : "in this browser"}.</p>
     </div>
   );
 }
