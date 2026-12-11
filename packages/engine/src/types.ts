@@ -61,4 +61,26 @@ export interface RulePack {
   schemaVersion: number;
   rulesVersion: string;
   years: Record<string, YearRules>;
+  /** Settings the admin chooses for every app (published with the rules). Optional: older packs have none. */
+  app?: AppSettings;
+}
+
+/** Reports the apps can show; the admin can switch each one off. */
+export type ReportKey = "statement" | "relief" | "consolidated" | "annexure" | "form16" | "form12bb";
+
+export interface DaScaleRates {
+  name: string;
+  /** Fraction of basic pay for each salary month, March to February. */
+  rates: number[];
+}
+
+export interface AppSettings {
+  reports?: Partial<Record<ReportKey, boolean>>;
+  /** DA rates by state and year; they replace the tables built into the apps for the years given. */
+  daTables?: { state: string; years: Record<string, DaScaleRates[]> }[];
+  /** Names shown for salary heads and statement lines, by key; blank or missing keeps the built-in name. */
+  labels?: Record<string, string>;
+  /** Heads offered for "Other" earnings and "Others" recoveries on the salary page. */
+  otherEarnings?: string[];
+  otherRecoveries?: string[];
 }

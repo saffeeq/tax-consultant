@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { admin, auth, session, type PublishedPack } from "../api";
 import { amt } from "../format";
 import { Message } from "../ui";
+import { SettingsEditor } from "./SettingsEditor";
 
 const SAMPLE_INCOMES = [700000, 1200000, 1500000, 2500000, 6000000];
 
@@ -41,9 +42,15 @@ export function AdminScreen() {
     } catch {
       return setCand({ pack: {} as RulePack, errors: ["The file is not valid JSON."], changes: [] });
     }
+    checkPack(pack);
+  }
+
+  function checkPack(pack: RulePack) {
+    setMsg({ text: "", error: false });
     const errors = validateRulePack(pack);
     if (!errors.length && packs.some((p) => p.rulesVersion === pack.rulesVersion)) errors.push(`Version ${pack.rulesVersion} is already published. Change rulesVersion in the file.`);
     setCand({ pack, errors, changes: errors.length ? [] : diffRulePacks(current ?? bundledRules, pack) });
+    setTimeout(() => document.getElementById("rule-check")?.scrollIntoView({ behavior: "smooth" }), 50);
   }
 
   async function publish() {
@@ -110,8 +117,10 @@ export function AdminScreen() {
         <Message {...msg} />
       </div>
 
+      <SettingsEditor base={current ?? getRulePack()} versions={packs.map((p) => p.rulesVersion)} onCheck={checkPack} />
+
       {cand && (
-        <div className="box">
+        <div className="box" id="rule-check">
           <h1>Check {cand.pack.rulesVersion ?? "file"}</h1>
           {cand.errors.length > 0 ? (
             <>
@@ -120,24 +129,24 @@ export function AdminScreen() {
             </>
           ) : (
             <>
-              <p>{cand.changes.length ? `${cand.changes.length} change(s) in FY ${changedYears.join(", ")}.` : "No changes from the rules in use (only the version differs)."}</p>
+              <p>{cand.changes.length ? `${cand.changes.length} change(s): ${changedYears.map((y) => (y === "settings" ? "settings" : `FY ${y}`)).join(", ")}.` : "No changes from the rules in use (only the version differs)."}</p>
               {cand.changes.length > 0 && (
                 <table>
                   <thead><tr><th>FY</th><th>Item</th><th>Now</th><th>New</th></tr></thead>
                   <tbody>
                     {cand.changes.slice(0, 200).map((c, i) => (
-                      <tr key={i}><td>{c.fy}</td><td>{c.path || "(whole year)"}</td><td><code>{JSON.stringify(c.from) ?? "-"}</code></td><td><code>{JSON.stringify(c.to) ?? "-"}</code></td></tr>
+                      <tr key={i}><td>{c.fy === "settings" ? "Settings" : c.fy}</td><td>{c.path || "(whole year)"}</td><td><code>{JSON.stringify(c.from) ?? "-"}</code></td><td><code>{JSON.stringify(c.to) ?? "-"}</code></td></tr>
                     ))}
                   </tbody>
                 </table>
               )}
-              {changedYears.length > 0 && (
+              {changedYears.some((y) => y !== "settings") && (
                 <>
                   <h2>Tax payable on sample gross salaries (no other deductions), now and after</h2>
                   <table>
                     <thead><tr><th>FY</th><th>Regime</th>{SAMPLE_INCOMES.map((n) => <th key={n} className="num">{amt(n)}</th>)}</tr></thead>
                     <tbody>
-                      {changedYears.flatMap((fy) => (["old", "new"] as const).map((rg) => {
+                      {changedYears.filter((y) => y !== "settings").flatMap((fy) => (["old", "new"] as const).map((rg) => {
                         const cells = SAMPLE_INCOMES.map((n) => [tax(before, fy, rg, n), tax(cand.pack, fy, rg, n)] as const);
                         if (cells.every(([a, b]) => a === null && b === null)) return null;
                         return (

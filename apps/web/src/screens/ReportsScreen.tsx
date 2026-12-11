@@ -8,6 +8,7 @@ import { downloadXlsx } from "../xlsx/write";
 import { Message } from "../ui";
 import { Form12BBPrint, Form16Print } from "./FormsPrint";
 import { StatementPrint } from "./StatementView";
+import { reportOn } from "../settings";
 
 type Kind = "consolidated" | "statement" | "annexure" | "form16" | "form12bb";
 
@@ -15,7 +16,7 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
   const { office, employees } = props;
   const fy = office.fy;
   const neu = fy >= "2026-27";
-  const [kind, setKind] = useState<Kind>("consolidated");
+  const [kind, setKind] = useState<Kind>(() => (["consolidated", "statement", "annexure", "form12bb", "form16"] as Kind[]).find((k) => reportOn(k)) ?? "statement");
   const [reports, setReports] = useState<EmployeeReport[]>([]);
   const [error, setError] = useState("");
   const [month, setMonth] = useState(() => {
@@ -75,13 +76,15 @@ export function ReportsScreen(props: { office: Office; employees: Employee[]; on
     props.onOfficeChanged();
   }
 
-  const tabs: [Kind, string][] = [
+  const allTabs: [Kind, string][] = [
     ["consolidated", "Consolidated"],
     ["statement", "Statements"],
     ["annexure", "Annexure II"],
     ["form16", neu ? "Form 130 (Form 16)" : "Form 16"],
     ["form12bb", neu ? "Form 124 (12BB)" : "Form 12BB"],
   ];
+  // The admin chooses which reports the apps show (Form 16 / 130 is off unless turned on).
+  const tabs = allTabs.filter(([k]) => reportOn(k));
 
   return (
     <>

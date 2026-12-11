@@ -204,3 +204,22 @@ header.top select.fy-badge { width:auto; min-width:0; padding:5px 10px; }
 .emp-reports h2 { margin:0 0 4px; font-size:15px; }
 .emp-reports .muted { margin:6px 0 0; font-size:12.5px; }
 @media print { .split-layout { display:block; } }
+
+/* Admin: settings and rates editor */
+.checks { display:flex; flex-direction:column; gap:8px; }
+label.check { display:flex; align-items:center; gap:10px; font-weight:500; margin:0; }
+label.check input { width:auto; }
+.grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px 16px; }
+table.da-edit td { padding:3px; }
+table.da-edit input { padding:5px 4px; min-width:52px; }
+table.da-edit td:first-child input { min-width:120px; }
+.da-cell { white-space:nowrap; }
+.da-cell input { width:58px; display:inline-block; }
+.da-cell .link { padding:0 2px; font-size:13px; }
+table.slab-edit { max-width:640px; }
+table.slab-edit input { max-width:180px; }
+.tag { background:#fef3c7; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; font-size:12px; }
+.list-edit { display:flex; flex-direction:column; gap:6px; }
+.list-item { display:flex; gap:8px; align-items:center; }
+.list-item input { flex:1; }
+table.da-edit td:first-child input { text-align:left; }

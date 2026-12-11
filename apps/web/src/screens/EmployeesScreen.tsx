@@ -4,6 +4,7 @@ import { employeeReport, type EmployeeReport } from "../reports";
 import { Form12BBPrint, Form16Print } from "./FormsPrint";
 import { ReliefPrint } from "./ReliefScreen";
 import { StatementPrint } from "./StatementView";
+import { reportOn } from "../settings";
 import { daScales, type DaTable } from "../da";
 import { employees, salaries } from "../db";
 import { rowEarnings } from "../salary";
@@ -160,10 +161,10 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
             <div className="emp-reports">
               <h2>Reports for FY {props.office.fy}</h2>
               <div className="row">
-                <button className="secondary" onClick={() => setPrinting("statement")}>Statement</button>
-                {report.result.relief && <button className="secondary" onClick={() => setPrinting("relief")}>{neu ? "Form 39 (10E)" : "Form 10E"}</button>}
-                <button className="secondary" onClick={() => setPrinting("form16")}>{neu ? "Form 130 (Form 16)" : "Form 16"}</button>
-                <button className="secondary" onClick={() => setPrinting("form12bb")}>{neu ? "Form 124 (12BB)" : "Form 12BB"}</button>
+                {reportOn("statement") && <button className="secondary" onClick={() => setPrinting("statement")}>Statement</button>}
+                {report.result.relief && reportOn("relief") && <button className="secondary" onClick={() => setPrinting("relief")}>{neu ? "Form 39 (10E)" : "Form 10E"}</button>}
+                {reportOn("form16") && <button className="secondary" onClick={() => setPrinting("form16")}>{neu ? "Form 130 (Form 16)" : "Form 16"}</button>}
+                {reportOn("form12bb") && <button className="secondary" onClick={() => setPrinting("form12bb")}>{neu ? "Form 124 (12BB)" : "Form 12BB"}</button>}
                 <button onClick={() => setPrinting("all")}>All forms</button>
               </div>
               <p className="muted">Each button opens the print window; choose "Save as PDF" there to keep a file.</p>
@@ -181,10 +182,10 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
       </div>
       {report && printing && (
         <div className="print-only">
-          {(printing === "statement" || printing === "all") && <StatementPrint office={props.office} emp={report.emp} s={report.s} regime={report.result.regime} />}
-          {(printing === "relief" || printing === "all") && report.result.relief && <ReliefPrint office={props.office} emp={report.emp} r={report.result.relief} />}
-          {(printing === "form16" || printing === "all") && <Form16Print office={props.office} r={report} />}
-          {(printing === "form12bb" || printing === "all") && <Form12BBPrint office={props.office} r={report} />}
+          {(printing === "statement" || (printing === "all" && reportOn("statement"))) && <StatementPrint office={props.office} emp={report.emp} s={report.s} regime={report.result.regime} />}
+          {(printing === "relief" || (printing === "all" && reportOn("relief"))) && report.result.relief && <ReliefPrint office={props.office} emp={report.emp} r={report.result.relief} />}
+          {(printing === "form16" || (printing === "all" && reportOn("form16"))) && <Form16Print office={props.office} r={report} />}
+          {(printing === "form12bb" || (printing === "all" && reportOn("form12bb"))) && <Form12BBPrint office={props.office} r={report} />}
         </div>
       )}
     </div>

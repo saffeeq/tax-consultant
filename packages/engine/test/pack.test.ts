@@ -39,3 +39,25 @@ describe("old senior citizen slabs", () => {
     expect(t.slabTax).toBe(3000);
   });
 });
+
+describe("app settings in a rule pack", () => {
+  const base = () => JSON.parse(JSON.stringify(bundledRules));
+  it("accepts reports, DA tables, names and other heads", () => {
+    const p = base();
+    p.app = { reports: { form16: false }, daTables: [{ state: "Kerala", years: { "2026-27": [{ name: "Scale 1", rates: Array(12).fill(0.35) }] } }],
+      labels: { basic: "Basic pay" }, otherEarnings: ["Special allowance"], otherRecoveries: ["Society loan"] };
+    expect(validateRulePack(p)).toEqual([]);
+  });
+  it("refuses wrong DA rates and empty head names", () => {
+    const p = base();
+    p.app = { daTables: [{ state: "Kerala", years: { "2026-27": [{ name: "S1", rates: [0.1] }] } }], otherEarnings: [""] };
+    expect(validateRulePack(p).length).toBe(2);
+  });
+  it("lists settings changes, one DA scale per line", () => {
+    const a = base(); const b = base();
+    a.app = { daTables: [{ state: "Kerala", years: { "2026-27": [{ name: "S1", rates: Array(12).fill(0.3) }] } }] };
+    b.app = { reports: { form16: true }, daTables: [{ state: "Kerala", years: { "2026-27": [{ name: "S1", rates: Array(12).fill(0.35) }] } }] };
+    const ch = diffRulePacks(a, b).filter((c) => c.fy === "settings");
+    expect(ch.map((c) => c.path).sort()).toEqual(["daTables.Kerala.2026-27.S1", "reports.form16"]);
+  });
+});

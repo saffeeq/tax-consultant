@@ -1,6 +1,7 @@
 import type { StatementResult } from "@tax-consultant/engine";
 import { amt, yearLabel } from "../format";
 import type { Employee, Office } from "../model";
+import { heading as h } from "../settings";
 
 const DED_LABELS: [keyof StatementResult["deductions"], string][] = [
   ["sec80C", "80C (GPF, LIC, SLI, GIS, PLI, tuition fees, housing loan principal, PPF)"],
@@ -23,35 +24,35 @@ type Line = [label: string, value: number | null, opts?: { bold?: boolean; inden
 
 export function statementLines(s: StatementResult): Line[] {
   const lines: Line[] = [
-    ["1. Gross salary", s.totalSalary],
-    ["2. Less: HRA exempt u/s 10(13A)", s.hraExemption, { indent: true }],
-    ["3. Less: other exemptions u/s 10", s.section10Total, { indent: true }],
-    ["4. Less: standard deduction", s.standardDeduction, { indent: true }],
-    ["5. Less: profession tax", s.professionTax, { indent: true }],
-    ["6. Income chargeable under the head Salaries", s.netSalary, { bold: true }],
-    ["7. Income from house property", s.housePropertyIncome],
-    ["8. Income from other sources", s.otherIncome],
-    ["9. Gross total income", s.grossTotalIncome, { bold: true }],
-    ["10. Deductions under Chapter VI-A", null],
+    [h("st.gross"), s.totalSalary],
+    [h("st.hra"), s.hraExemption, { indent: true }],
+    [h("st.sec10"), s.section10Total, { indent: true }],
+    [h("st.std"), s.standardDeduction, { indent: true }],
+    [h("st.pt"), s.professionTax, { indent: true }],
+    [h("st.salaries"), s.netSalary, { bold: true }],
+    [h("st.house"), s.housePropertyIncome],
+    [h("st.other"), s.otherIncome],
+    [h("st.gti"), s.grossTotalIncome, { bold: true }],
+    [h("st.via"), null],
   ];
   for (const [k, label] of DED_LABELS) {
     if (s.deductions[k]) lines.push([label, s.deductions[k], { indent: true }]);
   }
   lines.push(
-    ["Total deductions", s.deductions.total],
-    ["11. Total income", s.totalIncome, { bold: true }],
-    ["12. Tax on total income", s.tax.slabTax],
-    ["13. Less: rebate u/s 87A", s.tax.rebate87A, { indent: true }],
+    [h("st.dedTotal"), s.deductions.total],
+    [h("st.ti"), s.totalIncome, { bold: true }],
+    [h("st.tax"), s.tax.slabTax],
+    [h("st.87a"), s.tax.rebate87A, { indent: true }],
   );
   if (s.tax.manualRebate) lines.push(["Less: rebate u/s 88 / 88B / 88C", s.tax.manualRebate, { indent: true }]);
   lines.push(
-    ["14. Add: surcharge", s.tax.surcharge, { indent: true }],
-    ["15. Add: health and education cess", s.tax.cess, { indent: true }],
-    ["16. Total tax", s.tax.totalTax, { bold: true }],
-    ["17. Less: relief u/s 89(1)", s.relief89, { indent: true }],
-    ["18. Tax payable", s.taxPayable, { bold: true }],
-    ["19. Tax deducted from salary", s.taxPaid],
-    [s.balance >= 0 ? "20. Balance tax to be deducted" : "20. Excess tax deducted", Math.abs(s.balance), { bold: true }],
+    [h("st.surcharge"), s.tax.surcharge, { indent: true }],
+    [h("st.cess"), s.tax.cess, { indent: true }],
+    [h("st.totalTax"), s.tax.totalTax, { bold: true }],
+    [h("st.relief"), s.relief89, { indent: true }],
+    [h("st.payable"), s.taxPayable, { bold: true }],
+    [h("st.paid"), s.taxPaid],
+    [s.balance >= 0 ? h("st.balance") : h("st.excess"), Math.abs(s.balance), { bold: true }],
   );
   return lines;
 }

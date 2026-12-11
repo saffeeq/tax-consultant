@@ -1,3 +1,4 @@
+import { getRulePack } from "@tax-consultant/engine";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { bundledDaTables, type DaTable } from "./da";
 import type { Employee, Office, SalaryYear } from "./model";
@@ -114,10 +115,15 @@ export const salaries = {
 };
 
 export const daTables = {
+  /** DA tables: those built into the app, then any kept on this computer, then the admin's published rates (year by year). */
   async all(): Promise<DaTable[]> {
     const stored = await (await db()).getAll("daTables");
-    const states = new Set(stored.map((t) => t.state));
-    return [...stored, ...bundledDaTables.filter((t) => !states.has(t.state))];
+    const byState = new Map<string, DaTable>();
+    for (const t of [...bundledDaTables, ...stored, ...(getRulePack().app?.daTables ?? [])]) {
+      const prev = byState.get(t.state);
+      byState.set(t.state, { state: t.state, years: { ...prev?.years, ...t.years } });
+    }
+    return [...byState.values()];
   },
   put: async (t: DaTable) => void (await (await db()).put("daTables", t)),
 };

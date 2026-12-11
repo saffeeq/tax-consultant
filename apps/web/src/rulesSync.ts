@@ -1,6 +1,7 @@
 import { diffRulePacks, getRulePack, setRulePack, type RulePack } from "@tax-consultant/engine";
 import { auth, session } from "./api";
 import { meta } from "./db";
+import { applyAppSettings } from "./settings";
 
 export interface RulesUpdate {
   version: string;
@@ -40,7 +41,9 @@ export async function syncRules(token: string | null): Promise<RulesUpdate> {
     }
   } catch (e) {
     // Offline: carry on with what we have. 401: the sign-in has expired.
+    applyAppSettings();
     if ((e as { status?: number }).status === 401) return { version: getRulePack().rulesVersion, changedYears, signedOut: true };
   }
+  applyAppSettings();
   return { version: getRulePack().rulesVersion, changedYears };
 }
