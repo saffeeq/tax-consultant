@@ -65,6 +65,70 @@ export interface SalaryYear {
   leaveSurrender: number;
   refundOfExcess: number;
   rentPaid: number;
+  /** Other income, deductions and other details for the statement. Older backups may not have it. */
+  extras?: YearExtras;
+  /** Arrears that relate to earlier years, for Form 10E (Form 39 from FY 2026-27). */
+  arrearYears?: ArrearEntry[];
+}
+
+export interface YearExtras {
+  /** Employer's contribution to NPS: added to salary and allowed under 80CCD(2). */
+  employerNps: number;
+  professionTax: number;
+  section10: { ltc: number; gratuity: number; commutedPension: number; leaveEncashment: number; other: number };
+  house: { selfOccupiedInterest: number; letOutRent: number; municipalTax: number; letOutInterest: number };
+  otherIncome: { fdInterest: number; sbInterest: number; familyPension: number; other: number };
+  /** 80C items paid outside salary (salary recoveries GPF, LIC, SLI, GIS, GPAIS are added automatically). */
+  more80C: { pli: number; tuition: number; housingPrincipal: number; ppf: number; other: number };
+  sec80CCC: number;
+  sec80CCD1B: number;
+  sec80D: number;
+  sec80DD: number;
+  sec80DDB: number;
+  sec80E: number;
+  sec80EEA: number;
+  sec80G: number;
+  sec80GGC: number;
+  sec80TTA: number;
+  sec80U: number;
+  tdsOther: number;
+}
+
+export interface ArrearEntry {
+  fy: string;
+  regime: Regime;
+  /** Total income of that year as originally assessed, without these arrears. */
+  totalIncome: number;
+  arrears: number;
+}
+
+export function newExtras(): YearExtras {
+  return {
+    employerNps: 0, professionTax: 0,
+    section10: { ltc: 0, gratuity: 0, commutedPension: 0, leaveEncashment: 0, other: 0 },
+    house: { selfOccupiedInterest: 0, letOutRent: 0, municipalTax: 0, letOutInterest: 0 },
+    otherIncome: { fdInterest: 0, sbInterest: 0, familyPension: 0, other: 0 },
+    more80C: { pli: 0, tuition: 0, housingPrincipal: 0, ppf: 0, other: 0 },
+    sec80CCC: 0, sec80CCD1B: 0, sec80D: 0, sec80DD: 0, sec80DDB: 0, sec80E: 0, sec80EEA: 0, sec80G: 0, sec80GGC: 0,
+    sec80TTA: 0, sec80U: 0, tdsOther: 0,
+  };
+}
+
+/** Fill in parts that a salary year saved by an older version does not have. */
+export function withDefaults(y: SalaryYear): SalaryYear & { extras: YearExtras; arrearYears: ArrearEntry[] } {
+  const base = newExtras();
+  const e = y.extras ?? base;
+  return {
+    ...y,
+    extras: {
+      ...base, ...e,
+      section10: { ...base.section10, ...e.section10 },
+      house: { ...base.house, ...e.house },
+      otherIncome: { ...base.otherIncome, ...e.otherIncome },
+      more80C: { ...base.more80C, ...e.more80C },
+    },
+    arrearYears: y.arrearYears ?? [],
+  };
 }
 
 export const emptyRow = (): MonthRow =>
@@ -90,6 +154,7 @@ export function newSalaryYear(employeeId: string, fy: string): SalaryYear {
   return {
     id: `${employeeId}:${fy}`, employeeId, fy, months: MONTHS.map(emptyRow), arrears: emptyRow(),
     deferred: 0, festivalAllowance: 0, leaveSurrender: 0, refundOfExcess: 0, rentPaid: 0,
+    extras: newExtras(), arrearYears: [],
   };
 }
 

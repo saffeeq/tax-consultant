@@ -42,3 +42,22 @@ tr.pick { cursor:pointer; } tr.pick:hover td { background:var(--brand-soft); }
 .card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#fff; }
 .card b { display:block; font-size:18px; margin-top:2px; }
 .banner { background:#fef3c7; border:1px solid #fcd34d; padding:10px 14px; border-radius:8px; margin-bottom:14px; }
+.grid-cmp { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:20px; }
+table.stmt td { padding:4px 8px; }
+table.stmt tr.b td { font-weight:600; background:#f9fafb; }
+.print-only { display:none; }
+@media print {
+  header.top, nav, .no-print, .banner, .page > p.muted { display:none !important; }
+  .print-only { display:block; }
+  body { background:#fff; font-size:12px; }
+  .page { padding:0; max-width:none; }
+  .print-page { page-break-after:always; }
+  .print-page:last-child { page-break-after:auto; }
+  .print-page h2.c, .print-page p.c { text-align:center; margin:4px 0; }
+  .print-page table { margin-top:8px; }
+  .print-page td, .print-page th { border:1px solid #999; padding:3px 6px; }
+  .print-page th { background:#eee; }
+  .print-page .sign { display:flex; justify-content:space-between; margin-top:50px; }
+  .print-page .sign .r { text-align:right; }
+}
+@page { size:A4; margin:12mm; }

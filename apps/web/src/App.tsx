@@ -8,9 +8,11 @@ import { BackupScreen } from "./screens/BackupScreen";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
 import { Login } from "./screens/Login";
 import { OfficeScreen } from "./screens/OfficeScreen";
+import { ReliefScreen } from "./screens/ReliefScreen";
 import { SalaryScreen } from "./screens/SalaryScreen";
+import { StatementScreen } from "./screens/StatementScreen";
 
-type Tab = "office" | "employees" | "salary" | "backup";
+type Tab = "office" | "employees" | "salary" | "statement" | "relief" | "backup";
 
 export function App() {
   const [user, setUser] = useState<SessionUser | null>(session.user());
@@ -69,9 +71,9 @@ export function App() {
         <button onClick={() => { session.clear(); setUser(null); }}>Sign out</button>
       </header>
       <nav>
-        {(["office", "employees", "salary", "backup"] as Tab[]).map((t) => (
+        {(["office", "employees", "salary", "statement", "relief", "backup"] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} disabled={!office && t !== "office" && t !== "backup"} onClick={() => { setNewOffice(false); setTab(t); }}>
-            {{ office: "Office", employees: "Employees", salary: "Salary", backup: "Backup" }[t]}
+            {{ office: "Office", employees: "Employees", salary: "Salary", statement: "Statement", relief: "Form 10E", backup: "Backup" }[t]}
           </button>
         ))}
       </nav>
@@ -96,6 +98,13 @@ export function App() {
         )}
         {tab === "salary" && office && (
           <SalaryScreen office={office} employees={emps} employeeId={salaryEmp} daTables={daTables} onPick={setSalaryEmp} />
+        )}
+        {tab === "statement" && office && (
+          <StatementScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp}
+            onEmployeeChanged={() => empStore.forOffice(office.id).then(setEmps)} />
+        )}
+        {tab === "relief" && office && (
+          <ReliefScreen office={office} employees={emps} employeeId={salaryEmp} onPick={setSalaryEmp} />
         )}
         {tab === "backup" && <BackupScreen onRestored={() => void reload()} />}
         <p className="muted">Tax rules {rulesVersion || "built in"}. Data is kept in this browser only.</p>
