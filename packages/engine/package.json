@@ -1,0 +1,17 @@
+{
+  "name": "@tax-consultant/engine",
+  "version": "0.1.0",
+  "description": "Shared income tax calculation engine used by the web, desktop and mobile apps",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

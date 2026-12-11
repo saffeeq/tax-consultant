@@ -1,0 +1,2884 @@
+{
+ "schemaVersion": 1,
+ "rulesVersion": "2026.12.11-draft",
+ "years": {
+  "2000-01": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 60000,
+      "rate": 0.1
+     },
+     {
+      "above": 150000,
+      "rate": 0.15
+     }
+    ],
+    "cess": 0,
+    "rebate87A": null,
+    "manualRebates": [
+     "88",
+     "88B",
+     "88C"
+    ],
+    "standardDeduction": 0
+   },
+   "checkNote": "Finance Bill 2000 memorandum: 10% above 60k, 15% above 1.5L; two secondary sites say 12%/17%. Confirm against the Finance Act 2000 as passed"
+  },
+  "2001-02": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 60000,
+      "rate": 0.02
+     }
+    ],
+    "cess": 0,
+    "rebate87A": null,
+    "manualRebates": [
+     "88",
+     "88B",
+     "88C"
+    ],
+    "standardDeduction": 0
+   }
+  },
+  "2002-03": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 60000,
+      "rate": 0.05
+     }
+    ],
+    "cess": 0,
+    "rebate87A": null,
+    "manualRebates": [
+     "88",
+     "88B",
+     "88C"
+    ],
+    "standardDeduction": 0
+   }
+  },
+  "2003-04": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 850000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0,
+    "rebate87A": null,
+    "manualRebates": [
+     "88",
+     "88B",
+     "88C"
+    ],
+    "standardDeduction": 0
+   },
+   "checkNote": "One source shows 2% education cess this year; believed to start FY 2004-05"
+  },
+  "2004-05": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 50000,
+       "rate": 0
+      },
+      {
+       "upTo": 60000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 850000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.02,
+    "rebate87A": null,
+    "manualRebates": [
+     "88",
+     "88B",
+     "88C"
+    ],
+    "standardDeduction": 0
+   },
+   "checkNote": "Education cess 2% from Finance (No.2) Act 2004"
+  },
+  "2005-06": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 100000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 135000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 185000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 1000000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.02,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2006-07": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 100000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 135000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 185000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 1000000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.02,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2007-08": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 110000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 145000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 195000,
+       "rate": 0
+      },
+      {
+       "upTo": 150000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 1000000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   },
+   "checkNote": "SHEC 1% (cess 3%) believed from FY 2007-08; one source says FY 2006-07"
+  },
+  "2008-09": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 150000,
+       "rate": 0
+      },
+      {
+       "upTo": 300000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 180000,
+       "rate": 0
+      },
+      {
+       "upTo": 300000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 225000,
+       "rate": 0
+      },
+      {
+       "upTo": 300000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [
+     {
+      "above": 1000000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2009-10": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 160000,
+       "rate": 0
+      },
+      {
+       "upTo": 300000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 190000,
+       "rate": 0
+      },
+      {
+       "upTo": 300000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 240000,
+       "rate": 0
+      },
+      {
+       "upTo": 300000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [],
+    "cess": 0.03,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2010-11": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 160000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 190000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 240000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 65,
+    "surcharge": [],
+    "cess": 0.03,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2011-12": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 180000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 190000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [],
+    "cess": 0.03,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2012-13": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 200000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 200000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [],
+    "cess": 0.03,
+    "rebate87A": null,
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2013-14": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 200000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 200000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 10000000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": {
+     "max": 2000,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2014-15": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 10000000,
+      "rate": 0.1
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": {
+     "max": 2000,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2015-16": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 10000000,
+      "rate": 0.12
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": {
+     "max": 2000,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2016-17": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 10000000,
+      "rate": 0.15
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": {
+     "max": 5000,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2017-18": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     }
+    ],
+    "cess": 0.03,
+    "rebate87A": {
+     "max": 2500,
+     "incomeLimit": 350000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "manualRebates": []
+   }
+  },
+  "2018-19": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 2500,
+     "incomeLimit": 350000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 40000,
+    "manualRebates": []
+   }
+  },
+  "2019-20": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": []
+   }
+  },
+  "2020-21": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": []
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 750000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 1250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": 1500000,
+       "rate": 0.25
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "seniorAge": 60,
+    "manualRebates": []
+   }
+  },
+  "2021-22": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": []
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 750000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 1250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": 1500000,
+       "rate": 0.25
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "seniorAge": 60,
+    "manualRebates": []
+   }
+  },
+  "2022-23": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": []
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 750000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 1250000,
+       "rate": 0.2
+      },
+      {
+       "upTo": 1500000,
+       "rate": 0.25
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 0,
+    "seniorAge": 60,
+    "manualRebates": []
+   }
+  },
+  "2023-24": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": []
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 600000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 900000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1200000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 1500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 25000,
+     "incomeLimit": 700000,
+     "marginalRelief": true
+    },
+    "standardDeduction": 50000,
+    "seniorAge": 60,
+    "manualRebates": []
+   }
+  },
+  "2024-25": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": [],
+    "limits": {
+     "sec80C": 150000,
+     "sec80CCD1B": 50000,
+     "sec80CCD2Pct": 0.1,
+     "sec80D": {
+      "self": 25000,
+      "selfSenior": 50000,
+      "parents": 25000,
+      "parentsSenior": 50000
+     },
+     "sec80DD": {
+      "normal": 75000,
+      "severe": 125000
+     },
+     "sec80DDB": {
+      "normal": 40000,
+      "senior": 100000
+     },
+     "sec80U": {
+      "normal": 75000,
+      "severe": 125000
+     },
+     "sec80TTA": 10000,
+     "sec80TTB": 50000,
+     "selfOccupiedInterest": 200000,
+     "familyPension57iia": 15000,
+     "professionTaxMax": 2500,
+     "hraMetroPct": 0.5,
+     "hraNonMetroPct": 0.4
+    }
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 700000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1200000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 1500000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 25000,
+     "incomeLimit": 700000,
+     "marginalRelief": true
+    },
+    "standardDeduction": 75000,
+    "seniorAge": 60,
+    "manualRebates": [],
+    "limits": {
+     "sec80CCD2Pct": 0.14,
+     "familyPension57iia": 25000
+    }
+   }
+  },
+  "2025-26": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": [],
+    "limits": {
+     "sec80C": 150000,
+     "sec80CCD1B": 50000,
+     "sec80CCD2Pct": 0.1,
+     "sec80D": {
+      "self": 25000,
+      "selfSenior": 50000,
+      "parents": 25000,
+      "parentsSenior": 50000
+     },
+     "sec80DD": {
+      "normal": 75000,
+      "severe": 125000
+     },
+     "sec80DDB": {
+      "normal": 40000,
+      "senior": 100000
+     },
+     "sec80U": {
+      "normal": 75000,
+      "severe": 125000
+     },
+     "sec80TTA": 10000,
+     "sec80TTB": 50000,
+     "selfOccupiedInterest": 200000,
+     "familyPension57iia": 15000,
+     "professionTaxMax": 2500,
+     "hraMetroPct": 0.5,
+     "hraNonMetroPct": 0.4
+    }
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 400000,
+       "rate": 0
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1200000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1600000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 2000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": 2400000,
+       "rate": 0.25
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 60000,
+     "incomeLimit": 1200000,
+     "marginalRelief": true
+    },
+    "standardDeduction": 75000,
+    "seniorAge": 60,
+    "manualRebates": [],
+    "limits": {
+     "sec80CCD2Pct": 0.14,
+     "familyPension57iia": 25000
+    }
+   }
+  },
+  "2026-27": {
+   "old": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "female": [
+      {
+       "upTo": 250000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "senior": [
+      {
+       "upTo": 300000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ],
+     "superSenior": [
+      {
+       "upTo": 500000,
+       "rate": 0
+      },
+      {
+       "upTo": 500000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "seniorAge": 60,
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     },
+     {
+      "above": 50000000,
+      "rate": 0.37
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 12500,
+     "incomeLimit": 500000,
+     "marginalRelief": false
+    },
+    "standardDeduction": 50000,
+    "manualRebates": [],
+    "limits": {
+     "sec80C": 150000,
+     "sec80CCD1B": 50000,
+     "sec80CCD2Pct": 0.1,
+     "sec80D": {
+      "self": 25000,
+      "selfSenior": 50000,
+      "parents": 25000,
+      "parentsSenior": 50000
+     },
+     "sec80DD": {
+      "normal": 75000,
+      "severe": 125000
+     },
+     "sec80DDB": {
+      "normal": 40000,
+      "senior": 100000
+     },
+     "sec80U": {
+      "normal": 75000,
+      "severe": 125000
+     },
+     "sec80TTA": 10000,
+     "sec80TTB": 50000,
+     "selfOccupiedInterest": 200000,
+     "familyPension57iia": 15000,
+     "professionTaxMax": 2500,
+     "hraMetroPct": 0.5,
+     "hraNonMetroPct": 0.4
+    }
+   },
+   "new": {
+    "slabs": {
+     "general": [
+      {
+       "upTo": 400000,
+       "rate": 0
+      },
+      {
+       "upTo": 800000,
+       "rate": 0.05
+      },
+      {
+       "upTo": 1200000,
+       "rate": 0.1
+      },
+      {
+       "upTo": 1600000,
+       "rate": 0.15
+      },
+      {
+       "upTo": 2000000,
+       "rate": 0.2
+      },
+      {
+       "upTo": 2400000,
+       "rate": 0.25
+      },
+      {
+       "upTo": null,
+       "rate": 0.3
+      }
+     ]
+    },
+    "surcharge": [
+     {
+      "above": 5000000,
+      "rate": 0.1
+     },
+     {
+      "above": 10000000,
+      "rate": 0.15
+     },
+     {
+      "above": 20000000,
+      "rate": 0.25
+     }
+    ],
+    "cess": 0.04,
+    "rebate87A": {
+     "max": 60000,
+     "incomeLimit": 1200000,
+     "marginalRelief": true
+    },
+    "standardDeduction": 75000,
+    "seniorAge": 60,
+    "manualRebates": [],
+    "limits": {
+     "sec80CCD2Pct": 0.14,
+     "familyPension57iia": 25000
+    }
+   }
+  }
+ }
+}

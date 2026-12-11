@@ -1,0 +1,25 @@
+id,source,type,fy,regime,category,taxable_income,expected_total_tax,detail
+WB-1,workbook (name replaced),tax,2026-27,new,general,1737541,153408,
+WB-2,workbook (name replaced),tax,2026-27,new,general,1786320,163555,
+WB-3,workbook (name replaced),tax,2026-27,new,general,3120762,536878,
+WB-4,workbook (name replaced),tax,2026-27,new,general,1774695,161137,
+SY-1,synthetic (reference calc),tax,2026-27,old,general,650000,44200,
+SY-2,synthetic (reference calc),tax,2026-27,old,general,500000,0,
+SY-3,synthetic (reference calc),tax,2026-27,old,senior,1200000,176800,
+SY-4,synthetic (reference calc),tax,2026-27,new,general,1200000,0,
+SY-5,synthetic (reference calc),tax,2026-27,new,general,1210000,10400,
+SY-6,synthetic (reference calc),tax,2026-27,new,general,1275000,74100,
+SY-7,synthetic (reference calc),tax,2026-27,new,general,6000000,1578720,
+SY-8,synthetic (reference calc),tax,2026-27,old,general,5200000,1570140,
+SY-9,synthetic (reference calc),tax,2018-19,old,general,340000,2080,
+SY-10,synthetic (reference calc),tax,2016-17,old,general,480000,18540,
+SY-11,synthetic (reference calc),tax,2011-12,old,female,700000,73130,
+SY-12,synthetic (reference calc),tax,2011-12,old,senior,700000,66950,
+SY-13,synthetic (reference calc),tax,2008-09,old,general,420000,40170,
+SY-14,synthetic (reference calc),tax,2005-06,old,female,200000,11730,
+SY-15,synthetic (reference calc),tax,2004-05,old,general,180000,28560,
+SY-16,synthetic (reference calc),tax,2002-03,old,general,120000,13650,
+SY-17,synthetic (reference calc),tax,2000-01,old,general,200000,39100,
+10E-1,workbook employee A,10E,2026-27,new,general,1737541,tax on arrears 153408; Table A 41973; relief 111435,2021-22 new income 0 arrear 576284; 2022-23 new income 0 arrear 577311; 2023-24 new income 254420 arrear 324693; 2024-25 new income 463511 arrear 124421; 2025-26 new income 208120 arrear 102755; 2020-21 new income 0 arrear 32077
+10E-2,"synthetic, old years",10E,2026-27,new,general,1000000,tax on arrears 0; Table A 16210; relief 0,2003-04 old income 120000 arrear 40000; 2009-10 old income 250000 arrear 60000
+10E-3,synthetic,10E,2026-27,new,general,1700000,tax on arrears 36400; Table A 38330; relief 0,2016-17 old income 420000 arrear 90000; 2019-20 old income 600000 arrear 110000
