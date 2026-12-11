@@ -7,12 +7,12 @@ import type { ArrearEntry, Employee, Office } from "../model";
 import { rowEarnings } from "../salary";
 import { arrearYearOptions, computeFor, regimesFor } from "../statement";
 import { Message, Money, SaveStatus } from "../ui";
-import { EmployeePicker } from "./EmployeePicker";
+import { EmployeeSide } from "./EmployeeSide";
 
 export function ReliefScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; onPick: (id: string) => void }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
   const fy = props.office.fy;
-  const { year, status, change } = useSalaryYear(emp, fy);
+  const { year, status, change, save, savedTick } = useSalaryYear(emp, fy);
   const yearOptions = useMemo(() => arrearYearOptions(fy), [fy]);
   const [capped, setCapped] = useState<{ row: number; left: number } | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
@@ -26,17 +26,41 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
     }
   }, [emp, year, props.office]);
 
+  const side = <EmployeeSide employees={props.employees} value={emp?.id ?? null} onPick={props.onPick} page="relief" fy={props.office.fy} tick={savedTick} />;
   if (!emp || !year) {
     return (
-      <div className="box">
-        <div className="row" style={{ marginTop: 0 }}>
-          <h1 style={{ margin: 0 }}>Relief u/s 89(1), {form10E(fy)}</h1>
-          <EmployeePicker employees={props.employees} value={null} onPick={props.onPick} />
+      <div className="split">
+        {side}
+        <div className="box">
+          <h1>Relief u/s 89(1), {form10E(fy)}</h1>
+          <p className="muted">Choose an employee on the left who received salary arrears of earlier years.</p>
         </div>
-        <p className="muted">Choose an employee who received salary arrears of earlier years.</p>
       </div>
     );
   }
+
+  const idx = props.employees.findIndex((e) => e.id === emp.id);
+  const prev = props.employees[idx - 1];
+  const next = props.employees[idx + 1];
+  const go = async (to: Employee | undefined, withSave: boolean) => {
+    if (withSave) await save("relief");
+    if (to) {
+      setCapped(null);
+      setFocus(null);
+      props.onPick(to.id);
+      window.scrollTo({ top: 0 });
+    }
+  };
+  const nav = (
+    <>
+      <button className="secondary" disabled={!prev} onClick={() => go(prev, false)} title={prev ? `Previous: ${prev.name}` : ""}>‹ Previous</button>
+      <span className="muted">{idx + 1} of {props.employees.length}</span>
+      <button className="secondary" disabled={!next} onClick={() => go(next, false)} title={next ? `Next: ${next.name}` : ""}>Next ›</button>
+      <span style={{ flex: 1 }} />
+      <button className="secondary" onClick={() => go(undefined, true)}>Save</button>
+      <button disabled={!next} onClick={() => go(next, true)} title={next ? `Save and open ${next.name}` : "This is the last employee"}>Save &amp; Next ›</button>
+    </>
+  );
 
   const rows = year.arrearYears;
   const setRows = (r: ArrearEntry[]) => change({ ...year, arrearYears: r });
@@ -61,12 +85,19 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
 
   return (
     <>
-      <div className="box no-print">
-        <div className="row" style={{ marginTop: 0 }}>
-          <h1 style={{ margin: 0 }}>Relief u/s 89(1), {form10E(fy)}</h1>
-          <EmployeePicker employees={props.employees} value={emp.id} onPick={props.onPick} />
+      <div className="split no-print">
+      {side}
+      <div>
+      <div className="box">
+        <div className="oi-head">
+          <div>
+            <h1>Relief u/s 89(1), {form10E(fy)}</h1>
+            <span className="muted">{emp.name}{emp.designation ? `, ${emp.designation}` : ""}{emp.pan ? ` · PAN ${emp.pan}` : ""} · FY {fy}</span>
+          </div>
+          <span style={{ flex: 1 }} />
           <SaveStatus status={status} />
           <button className="secondary" disabled={!relief} onClick={printPage}>Print Form</button>
+          {nav}
         </div>
         {result && "error" in result && <Message text={result.error} error />}
         <p className="muted">
@@ -135,11 +166,14 @@ export function ReliefScreen(props: { office: Office; employees: Employee[]; emp
       </div>
 
       {relief && (
-        <div className="box no-print">
+        <div className="box">
           <h1>Relief: {amt(relief.item8Relief)} ({emp.regime === "new" ? "new" : "old"} regime this year)</h1>
           <AnnexureTables r={relief} />
         </div>
       )}
+      <div className="emp-nav" style={{ marginTop: 0 }}>{nav}</div>
+      </div>
+      </div>
       {relief && (
         <div className="print-only">
           <ReliefPrint office={props.office} emp={emp} r={relief} />

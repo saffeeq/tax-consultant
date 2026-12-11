@@ -23,6 +23,16 @@ import { StatementScreen } from "./screens/StatementScreen";
 
 type Tab = "office" | "employees" | "salary" | "other" | "statement" | "form12bb" | "relief" | "reports" | "backup" | "admin";
 
+/** Keeps --top-h in step with the fixed title bar + menu, so side lists stick just below it. */
+function watchTopHeight(el: HTMLDivElement | null) {
+  if (!el || (el as HTMLDivElement & { _ro?: ResizeObserver })._ro) return;
+  const set = () => document.documentElement.style.setProperty("--top-h", `${el.offsetHeight}px`);
+  const ro = new ResizeObserver(set);
+  ro.observe(el);
+  (el as HTMLDivElement & { _ro?: ResizeObserver })._ro = ro;
+  set();
+}
+
 export function App() {
   const [user, setUser] = useState<SessionUser | null>(session.user());
   const [tab, setTab] = useState<Tab>("employees");
@@ -126,6 +136,7 @@ export function App() {
 
   return (
     <>
+      <div className="app-top" ref={watchTopHeight}>
       <header className="top">
         <Logo small />
         {quick ? (
@@ -160,6 +171,7 @@ export function App() {
           </button>
         ))}
       </nav>
+      </div>
       <div className="page">
         {newVersion && (
           <div className="banner no-print">

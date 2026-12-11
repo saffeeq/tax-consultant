@@ -13,6 +13,8 @@ export function useSalaryYear(emp: Employee | null, fy: string) {
   const [status, setStatus] = useState<"" | "unsaved" | "saved">("");
   const pending = useRef<Year | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  // Goes up each time a page is marked saved, so the employee list can show the new mark.
+  const [savedTick, setSavedTick] = useState(0);
 
   const flush = () => {
     clearTimeout(timer.current);
@@ -35,8 +37,20 @@ export function useSalaryYear(emp: Employee | null, fy: string) {
   return {
     year,
     status,
-    /** Save now (changes are saved automatically too). */
-    save: () => flush() ?? Promise.resolve(),
+    savedTick,
+    /** Save now (changes are saved automatically too). With page, the year is also marked as saved on that page. */
+    async save(page?: string) {
+      const cur = pending.current ?? year;
+      if (page && cur && !cur.savedIn?.includes(page)) {
+        const next = withDefaults({ ...cur, savedIn: [...(cur.savedIn ?? []), page] });
+        clearTimeout(timer.current);
+        pending.current = null;
+        setYear(next);
+        await salaries.put(next);
+        setStatus("saved");
+      } else await (flush() ?? Promise.resolve());
+      if (page) setSavedTick((t) => t + 1);
+    },
     change(y: SalaryYear) {
       const next = withDefaults(y);
       setYear(next);

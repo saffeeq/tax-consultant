@@ -27,7 +27,7 @@ function Sec(props: { title: string; total?: number; children: ReactNode; wide?:
 export function OtherScreen(props: { office: Office; employees: Employee[]; employeeId: string | null; onPick: (id: string) => void }) {
   const emp = props.employees.find((e) => e.id === props.employeeId) ?? null;
   const fy = props.office.fy;
-  const { year, status, change, save } = useSalaryYear(emp, fy);
+  const { year, status, change, save, savedTick } = useSalaryYear(emp, fy);
   const [tab, setTab] = useState<Tab>(1);
   const start = Number(fy.slice(0, 4));
   const mon = (i: number) => `${MONTHS[i]}-${String(i < 10 ? start : start + 1).slice(2)}`;
@@ -43,7 +43,7 @@ export function OtherScreen(props: { office: Office; employees: Employee[]; empl
     }
   }, [year, emp, props.office]);
 
-  const side = <EmployeeSide employees={props.employees} value={emp?.id ?? null} onPick={props.onPick} />;
+  const side = <EmployeeSide employees={props.employees} value={emp?.id ?? null} onPick={props.onPick} page="other" fy={props.office.fy} tick={savedTick} />;
   if (!emp || !y || !ded) {
     return (
       <div className="split">
@@ -57,7 +57,7 @@ export function OtherScreen(props: { office: Office; employees: Employee[]; empl
   const prev = props.employees[idx - 1];
   const next = props.employees[idx + 1];
   const go = async (to: Employee | undefined, withSave: boolean) => {
-    if (withSave) await save();
+    if (withSave) await save("other");
     if (to) {
       props.onPick(to.id);
       window.scrollTo({ top: 0 });

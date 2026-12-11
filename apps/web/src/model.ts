@@ -63,6 +63,8 @@ export interface Employee {
   /** Period with this employer in the year (dd/mm/yyyy); blank means the whole year. */
   fromDate?: string;
   toDate?: string;
+  /** Financial years in which these details were saved from the Employees tab (marked in the list). */
+  savedFys?: string[];
 }
 
 /**
@@ -110,6 +112,8 @@ export interface SalaryYear {
   extras?: YearExtras;
   /** Arrears that relate to earlier years, for Form 10E (Form 39 from FY 2026-27). */
   arrearYears?: ArrearEntry[];
+  /** Pages (other, form12bb, relief) where Save or Save & Next was pressed for this year: marked in the employee list. */
+  savedIn?: string[];
 }
 
 export interface YearExtras {
