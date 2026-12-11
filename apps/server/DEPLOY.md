@@ -30,6 +30,7 @@ pnpm --filter @tax-consultant/server package
 ```
 
 This builds the server and the web app into `apps/server/deploy/` (the web app goes in `public/app`). Zip its contents.
+A ready-made zip of each release is also kept with the project files, so this step can be skipped.
 
 ## 5. Create the Node.js app
 
@@ -41,7 +42,7 @@ This builds the server and the web app into `apps/server/deploy/` (the web app g
    - Application root: `tax-server`
    - Application URL: `tax.keralaservice.org`
    - Application startup file: `app.cjs`
-3. Add the environment variables from `.env.example` with real values. `JWT_SECRET` must be a long random
+3. Add the environment variables listed in `settings-example.txt` (same as `.env.example`) with real values. `JWT_SECRET` must be a long random
    string; keep it secret and do not change it later, or everyone is signed out.
    `ADMIN_EMAILS` is the email you will sign up with to get the admin page.
 4. Click **Run NPM Install**, then **Restart**.
@@ -52,8 +53,18 @@ This builds the server and the web app into `apps/server/deploy/` (the web app g
 - `https://tax.keralaservice.org/` opens the web app at `/app/`. Create your account there with the admin email.
 - `https://tax.keralaservice.org/admin.html` shows the user count.
 - Use **Forgot password?** and check that the email arrives.
-- On the admin page, publish `packages/engine/rules/tax-rules.json`; then
+- In the web app, open the **Admin** tab (shown only to admin emails), click **Download it** to get the built-in
+  rules, choose that file, check the result and click **Publish**. Then
   `https://tax.keralaservice.org/api/rules/latest` returns it.
+
+## Changing tax rules later (for example after the Budget)
+
+1. Admin tab → **Download it** (the rules now in use).
+2. Edit the JSON (or ask for an updated file), and change `rulesVersion`, for example `2027.02.01`.
+3. Admin tab → choose the file. The page lists every value that changes and the tax on sample salaries
+   before and after. Nothing is published until you click **Publish**.
+4. Every web app picks the new rules up when it next starts or within 6 hours, and shows a notice.
+   If something is wrong, click **Withdraw** and the apps go back to the previous version.
 
 ## Updating later
 

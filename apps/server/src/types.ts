@@ -77,6 +77,8 @@ export interface Store {
   publishRulePack(p: { rulesVersion: string; schemaVersion: number; body: string; publishedBy: number }): Promise<void>;
   latestRulePack(): Promise<RulePackRow | null>;
   listRulePacks(): Promise<Omit<RulePackRow, "body">[]>;
+  /** Removes a published pack so apps go back to the previous one. Returns false if it does not exist. */
+  withdrawRulePack(rulesVersion: string): Promise<boolean>;
   getAppVersions(): Promise<AppVersion[]>;
   setAppVersion(v: AppVersion): Promise<void>;
 }

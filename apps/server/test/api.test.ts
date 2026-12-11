@@ -124,6 +124,15 @@ describe("admin", () => {
     expect(bad.status).toBe(400);
     const latest = await request(app).get("/api/rules/latest");
     expect(latest.body.rulesVersion).toBe("2026.12.11");
+
+    // Publish a newer one, then withdraw it: apps go back to the earlier pack.
+    const auth = `Bearer ${admin.body.token}`;
+    await request(app).post("/api/admin/rules").set("Authorization", auth).send({ ...pack, rulesVersion: "2026.12.12" });
+    expect((await request(app).get("/api/rules/latest")).body.rulesVersion).toBe("2026.12.12");
+    const w = await request(app).delete("/api/admin/rules/2026.12.12").set("Authorization", auth);
+    expect(w.body).toEqual({ ok: true, current: "2026.12.11" });
+    expect((await request(app).get("/api/rules/latest")).body.rulesVersion).toBe("2026.12.11");
+    expect((await request(app).delete("/api/admin/rules/nope").set("Authorization", auth)).status).toBe(404);
   });
 
   it("allows CORS only for listed app origins", async () => {

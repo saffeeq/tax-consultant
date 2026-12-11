@@ -188,6 +188,13 @@ export function createApp(deps: AppDeps) {
     res.status(201).json({ ok: true, rulesVersion: pack.rulesVersion });
   }));
 
+  api.delete("/admin/rules/:version", auth, adminOnly, wrap(async (req, res) => {
+    const ok = await store.withdrawRulePack(String(req.params.version));
+    if (!ok) return res.status(404).json({ error: "No rule pack with this version." });
+    const pack = await store.latestRulePack();
+    res.json({ ok: true, current: pack?.rulesVersion ?? null });
+  }));
+
   api.get("/admin/rules", auth, adminOnly, wrap(async (_req, res) => res.json({ packs: await store.listRulePacks() })));
 
   api.put("/admin/app-versions/:platform", auth, adminOnly, wrap(async (req, res) => {

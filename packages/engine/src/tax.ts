@@ -30,6 +30,7 @@ export function slabTax(income: number, slabs: Slab[]): number {
   let lower = 0;
   for (const s of slabs) {
     const upper = s.upTo ?? Infinity;
+    if (upper <= lower) continue; // a band swallowed by a higher exemption limit
     if (income > lower) tax += (Math.min(income, upper) - lower) * s.rate;
     lower = upper;
   }
