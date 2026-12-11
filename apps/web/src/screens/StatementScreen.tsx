@@ -144,7 +144,7 @@ export function StatementScreen(props: { office: Office; employees: Employee[]; 
           </div>
         </div>
       )}
-      {chosen && <div className="print-only"><StatementPrint office={props.office} emp={emp} s={chosen.statement} regime={chosen.regime} /></div>}
+      {chosen && <div className="print-only"><StatementPrint office={props.office} emp={emp} s={chosen.statement} regime={chosen.regime} year={year} /></div>}
     </>
   );
 }
