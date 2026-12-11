@@ -1,10 +1,11 @@
 import type { Employee, YearExtras } from "./model";
+import { managedByRows } from "./otherIncome";
 import type { FullYear } from "./reports";
 
 /** One line of Form 12BB / 124. Lines deducted from salary fill in by themselves; the rest are typed. */
 export type ClaimRow =
   | { kind: "head"; sl?: string; label: string; level: number }
-  | { kind: "auto"; key: string; label: string; level: number; amount: number }
+  | { kind: "auto"; key: string; label: string; level: number; amount: number; from?: string }
   | { kind: "amt"; key: string; label: string; level: number; amount: number; set: (y: FullYear, v: number) => FullYear }
   | { kind: "text"; key: string; label: string; level: number; text: string; set: (y: FullYear, v: string) => FullYear };
 
@@ -20,7 +21,14 @@ export function claimRows(y: FullYear, emp: Employee): ClaimRow[] {
   const x = y.extras;
   const d = salaryDeductions(y);
   const m = x.more80C;
-  const amt = (key: string, label: string, level: number, amount: number, set: (y: FullYear, v: number) => FullYear): ClaimRow => ({ kind: "amt", key, label, level, amount, set });
+  // Amounts worked out on the Other income screen (rows, mediclaim, disability) are shown, not typed, here.
+  const managed = managedByRows(x) as Set<string>;
+  if (x.mediclaim) managed.add("sec80D");
+  if (x.disability80U) managed.add("sec80U");
+  if (x.disability80DD) managed.add("sec80DD");
+  const FIELD: Record<string, string> = { "80ccc": "sec80CCC", "80ddb": "sec80DDB", "80e": "sec80E", "80g": "sec80G", "80ggc": "sec80GGC", "80tta": "sec80TTA", "80d": "sec80D", "80dd": "sec80DD", "80u": "sec80U" };
+  const amt = (key: string, label: string, level: number, amount: number, set: (y: FullYear, v: number) => FullYear): ClaimRow =>
+    FIELD[key] && managed.has(FIELD[key]!) ? { kind: "auto", key, label, level, amount, from: "Other income & deductions" } : { kind: "amt", key, label, level, amount, set };
   const text = (key: string, label: string, level: number, t: string, set: (y: FullYear, v: string) => FullYear): ClaimRow => ({ kind: "text", key, label, level, text: t, set });
   const auto = (key: string, label: string, level: number, amount: number): ClaimRow => ({ kind: "auto", key, label, level, amount });
   const rows: ClaimRow[] = [{ kind: "head", sl: "1.", label: "House Rent Allowance", level: 0 }];

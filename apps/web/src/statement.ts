@@ -20,13 +20,21 @@ export function statementInput(office: Office, emp: Employee, year: SalaryYear, 
   const t = annualTotals(y);
   const salary = toSalaryInput(y, emp.metro);
   salary.grossSalary += x.employerNps;
+  salary.perquisites = x.perquisites ?? 0;
+  salary.otherEmployerSalary = x.otherEmployerSalary ?? 0;
   if (emp.residence !== "rented") salary.rentPaid = 0;
+  else if (x.rentFrom !== undefined || x.rentTo !== undefined) {
+    // Only the HRA of the months for which rent was paid counts for the exemption.
+    const from = x.rentFrom ?? 0, to = x.rentTo ?? 11;
+    salary.hraReceived = y.months.reduce((t, m, i) => t + (i >= from && i <= to ? m.hra || 0 : 0), 0);
+  }
   return {
     fy: year.fy,
     regime,
     category: emp.category,
     salary,
-    section10Exemptions: Object.values(x.section10),
+    // Travel concession (LTC) is not exempt in the new regime; gratuity, commuted pension and leave encashment are.
+    section10Exemptions: Object.entries(x.section10).filter(([k]) => regime === "old" || k !== "ltc").map(([, v]) => v),
     professionTax: x.professionTax,
     houseProperty: {
       selfOccupiedInterest: x.house.selfOccupiedInterest,
@@ -51,7 +59,7 @@ export function statementInput(office: Office, emp: Employee, year: SalaryYear, 
       sec80U: x.sec80U,
     },
     tdsFromSalary: t.tds,
-    tdsOther: x.tdsOther,
+    tdsOther: x.tdsOther + (x.fdTds ?? 0),
     incomeRounding: office.incomeRounding,
     taxRounding: office.taxRounding,
   };

@@ -130,7 +130,33 @@ export interface YearExtras {
   ltcDetails: string;
   /** Evidence / particulars typed against each Form 12BB (124) claim, by claim key. */
   evidence?: Record<string, string>;
+  // ---- Other income and deductions screen (all optional: older data has none) ----
+  /** Fixed deposits: interest received and tax deducted by the bank. Their totals feed otherIncome.fdInterest and fdTds. */
+  fdRows?: FdRow[];
+  fdTds?: number;
+  /** Value of perquisites (section 17(2)), added to salary. */
+  perquisites?: number;
+  /** Salary received from another employer during the year. */
+  otherEmployerSalary?: number;
+  /** Which extra housing loan deduction the 80EEA amount is claimed under. */
+  housingExtraKind?: "80EE" | "80EEA";
+  /** Months (0 = March ... 11 = February) for which rent was paid; HRA of those months only counts. */
+  rentFrom?: number;
+  rentTo?: number;
+  /** Chapter VI-A deductions typed as section + description + amount; totals feed the section fields. */
+  reliefRows?: ReliefRow[];
+  disability80U?: { on: boolean; severe: boolean };
+  disability80DD?: { on: boolean; severe: boolean };
+  /** Health insurance and checkups under 80D; the allowed total (with Medisep) feeds sec80D. */
+  mediclaim?: Mediclaim;
 }
+
+export interface FdRow { bank: string; interest: number; tds: number }
+export const RELIEF_SECTIONS = ["80CCC", "80DDB", "80E", "80G", "80GGC", "80TTA", "80TTB"] as const;
+export type ReliefSection = (typeof RELIEF_SECTIONS)[number];
+export interface ReliefRow { section: ReliefSection; description: string; amount: number }
+export interface MediclaimRow { who: "self" | "parents"; kind: "insurance" | "checkup"; label: string; amount: number }
+export interface Mediclaim { selfSenior: boolean; parentsSenior: boolean; rows: MediclaimRow[] }
 
 export interface ArrearEntry {
   fy: string;

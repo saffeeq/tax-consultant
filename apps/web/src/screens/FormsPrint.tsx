@@ -4,6 +4,14 @@ import { period, type EmployeeReport } from "../reports";
 import { rupeesInWords } from "../words";
 
 import { claimRows, evidenceOf } from "../form12bb";
+import type { FullYear } from "../reports";
+
+/** Descriptions typed against Chapter VI-A rows, as the evidence column of Form 12BB / 124. */
+function reliefText(y: FullYear, key: string) {
+  const sec: Record<string, string[]> = { "80ccc": ["80CCC"], "80ddb": ["80DDB"], "80e": ["80E"], "80g": ["80G"], "80ggc": ["80GGC"], "80tta": ["80TTA", "80TTB"] };
+  if (key === "80d") return (y.extras.mediclaim?.rows ?? []).map((r) => r.label).filter(Boolean).join(", ");
+  return (y.extras.reliefRows ?? []).filter((r) => sec[key]?.includes(r.section)).map((r) => r.description).filter(Boolean).join(", ");
+}
 const isNewAct = (fy: string) => fy >= "2026-27";
 const ayOf = (fy: string) => {
   const s = Number(fy.slice(0, 4)) + 1;
@@ -183,7 +191,7 @@ export function Form12BBPrint({ office, r }: { office: Office; r: EmployeeReport
             return (
               <tr key={i} className={c.kind === "auto" ? "auto" : undefined}>
                 <td></td><td style={pad}>{sl}{c.label}</td><td className="num">{amt(c.amount)}</td>
-                <td>{c.kind === "auto" ? "Deducted from salary" : evidenceOf(year, c.key)}</td>
+                <td>{c.kind === "auto" && !c.from ? "Deducted from salary" : evidenceOf(year, c.key) || (c.kind === "auto" ? reliefText(year, c.key) : "")}</td>
               </tr>
             );
           })}

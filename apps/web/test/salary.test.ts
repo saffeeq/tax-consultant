@@ -66,3 +66,30 @@ describe("salary entry grid", () => {
     expect(annualTotals(y).grossSalary).toBe(0);
   });
 });
+
+describe("other income and deductions", () => {
+  it("adds up deposit, deduction and mediclaim rows into the statement fields", async () => {
+    const { syncExtras, mediclaimAllowed } = await import("../src/otherIncome");
+    const { withDefaults, newEmployee } = await import("../src/model");
+    const emp = { ...newEmployee("o"), regime: "old" as const };
+    let y = withDefaults(newSalaryYear(emp.id, "2025-26"));
+    y = { ...y, extras: { ...y.extras,
+      fdRows: [{ bank: "SBI", interest: 12000, tds: 1200 }, { bank: "KSFE", interest: 8000, tds: 0 }],
+      reliefRows: [{ section: "80G", description: "CMDRF", amount: 5000 }, { section: "80G", description: "Temple", amount: 1000 }, { section: "80E", description: "Loan", amount: 20000 }],
+      disability80U: { on: true, severe: false },
+      mediclaim: { selfSenior: false, parentsSenior: true, rows: [
+        { who: "self", kind: "insurance", label: "", amount: 20000 }, { who: "self", kind: "checkup", label: "", amount: 4000 },
+        { who: "parents", kind: "insurance", label: "", amount: 60000 }, { who: "parents", kind: "checkup", label: "", amount: 3000 }] },
+    } };
+    y = syncExtras(y, emp, 6000);
+    expect(y.extras.otherIncome.fdInterest).toBe(20000);
+    expect(y.extras.fdTds).toBe(1200);
+    expect(y.extras.sec80G).toBe(6000);
+    expect(y.extras.sec80E).toBe(20000);
+    expect(y.extras.sec80U).toBe(75000);
+    const m = mediclaimAllowed(y.extras, 6000, "2025-26");
+    expect(m.self).toBe(25000); // 6,000 Medisep + 20,000 + 4,000 checkup, capped at 25,000
+    expect(m.parents).toBe(50000); // senior limit; checkup room used up to 1,000 only
+    expect(y.extras.sec80D).toBe(75000 - 6000);
+  });
+});

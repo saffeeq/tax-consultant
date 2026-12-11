@@ -66,7 +66,7 @@ export function Form12BBScreen(props: { office: Office; employees: Employee[]; e
               const pad = { paddingLeft: 8 + r.level * 18 };
               if (r.kind === "head") return <tr key={i} className="h"><td>{r.sl}</td><td style={pad} colSpan={3}>{r.label}</td></tr>;
               if (r.kind === "auto") return (
-                <tr key={i} className="auto"><td></td><td style={pad}>{r.label}</td><td className="num">{r.amount ? amt(r.amount) : "–"}</td><td><span className="auto-tag">From salary</span></td></tr>
+                <tr key={i} className="auto"><td></td><td style={pad}>{r.label}</td><td className="num">{r.amount ? amt(r.amount) : "–"}</td><td><span className="auto-tag">{r.from ? `From ${r.from}` : "From salary"}</span>{r.from && <input style={{ marginTop: 4 }} placeholder="Evidence / particulars" value={evidenceOf(y, r.key)} onChange={(e) => change(setEvidence(y, r.key, e.target.value))} />}</td></tr>
               );
               if (r.kind === "text") return (
                 <tr key={i}><td></td><td style={pad}>{r.label}</td>
