@@ -1,7 +1,7 @@
 import type { DaTable } from "./da";
 import { daScales } from "./da";
 import { emptyRow, MONTHS, newEmployee, withDefaults, type MonthRow, newOffice, newSalaryYear, type Employee, type Office, type SalaryYear } from "./model";
-import { arrearItemsOf, recalcYear, withArrearItems } from "./salary";
+import { arrearItemsOf, recalcYear, setHeadAmount, setHeads, withArrearItems } from "./salary";
 import { nameKey, type BillEmployee, type BillOffice, type DrawnRow, type InnerBill, type SalaryDrawn } from "./spark";
 
 export const HRA_RATES = [0.1, 0.08, 0.06, 0.04];
@@ -85,9 +85,12 @@ export interface ImportOutcome {
 }
 
 /** Fill Basic, DA and HRA of every month of the year from the bill's pattern. DA follows the DA scale month by month. */
-export function yearFromBill(base: SalaryYear, e: BillEmployee, p: PayPattern, scales: { rates: number[] }[]): SalaryYear {
-  const months = base.months.map((m) => ({
+export function yearFromBill(base: SalaryYear, e: BillEmployee, p: PayPattern, scales: { rates: number[] }[], billMonth: number): SalaryYear {
+  const months = base.months.map((m, i) => ({
     ...m,
+    // Recoveries every month as in the bill; GPAIS only in the bill's month (it is paid once a year). TDS is typed by hand.
+    gpf: e.ded.gpf, sli: e.ded.sli, gis: e.ded.gis, lic: e.ded.lic, nps: e.ded.nps, medisep: e.ded.medisep,
+    gpais: i === billMonth ? e.ded.gpais : 0,
     basic: e.basic,
     cca: e.cca,
     daMode: p.daScale >= 0 ? ("auto" as const) : ("pct" as const),
@@ -95,7 +98,13 @@ export function yearFromBill(base: SalaryYear, e: BillEmployee, p: PayPattern, s
     hraMode: p.hraAmount ? ("amt" as const) : ("auto" as const),
     hra: p.hraAmount,
   }));
-  const year: SalaryYear = { ...base, months, daScale: p.daScale >= 0 ? p.daScale : -1, hraRate: p.hraRate };
+  let year: SalaryYear = { ...base, months, daScale: p.daScale >= 0 ? p.daScale : -1, hraRate: p.hraRate };
+  if (e.ded.fbs) {
+    // FBS goes under Others recoveries as its own head.
+    const heads = year.otherHeads?.recoveries ?? [];
+    year = setHeads(year, "recoveries", heads.includes("FBS") ? heads : [...heads, "FBS"]);
+    year = { ...year, months: year.months.map((m) => setHeadAmount(m, "recoveries", "FBS", e.ded.fbs)) };
+  }
   return recalcYear(year, { daRates: p.daScale >= 0 ? scales[p.daScale].rates : null, hraRate: p.hraRate });
 }
 
@@ -131,7 +140,7 @@ export async function applyInnerBill(bill: InnerBill, choice: ImportChoice, stor
         out.salariesKept++;
         continue;
       }
-      await store.putSalary(yearFromBill(prev ?? newSalaryYear(emp.id, bill.fy), be, p, scales));
+      await store.putSalary(yearFromBill(prev ?? newSalaryYear(emp.id, bill.fy), be, p, scales, bill.month));
       out.salariesFilled++;
     }
   }

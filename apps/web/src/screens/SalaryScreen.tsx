@@ -239,7 +239,11 @@ export function SalaryScreen(props: {
       <div className="box sal-box">
         {drawn && (
           <SparkDrawnImport emp={emp} fy={fy} year={year} drawn={drawn} daRates={ctx.daRates} daScaleName={daScaleIdx >= 0 ? `DA ${scales[daScaleIdx]?.name ?? "scale"}` : "the DA typed"} onClose={() => setDrawn(null)}
-            onApply={(y) => { change(y); setDrawn(null); setSaved(`Salary of ${emp.name} filled from the SPARK statement.`); }} />
+            onApply={async (y, pen) => {
+              change(y); setDrawn(null);
+              if (pen) { await empStore.put({ ...emp, pen }); props.onEmployeeChanged(); }
+              setSaved(`Salary of ${emp.name} filled from the SPARK statement.${pen ? ` PEN ${pen} saved.` : ""}`);
+            }} />
         )}
         <div className="sal-head">
           <div>

@@ -84,3 +84,38 @@ export function claimRows(y: FullYear, emp: Employee): ClaimRow[] {
 export const evidenceOf = (y: FullYear, key: string) => (key === "ltc" ? y.extras.ltcDetails : y.extras.evidence?.[key] ?? "");
 export const setEvidence = (y: FullYear, key: string, v: string): FullYear =>
   key === "ltc" ? ex(y, { ltcDetails: v }) : ex(y, { evidence: { ...y.extras.evidence, [key]: v } });
+
+/**
+ * The lines worth showing on Form 124 / 12BB: only claims that have an amount, with their particulars
+ * (landlord, lender) and the headings above them. Under the new regime none of these deductions apply,
+ * so nothing is shown.
+ */
+export function visibleClaims(rows: ClaimRow[], regime: Employee["regime"]): ClaimRow[] {
+  if (regime === "new") return [];
+  const keep = rows.map(() => false);
+  let groupHasAmount = false;
+  rows.forEach((r, i) => {
+    if (r.kind === "head") {
+      groupHasAmount = false;
+      return;
+    }
+    if (r.kind === "text") keep[i] = groupHasAmount || !!r.text.trim();
+    else {
+      keep[i] = r.amount > 0;
+      groupHasAmount = keep[i]!;
+    }
+  });
+  // A heading stays when something under it (before the next heading at its level or above) stays.
+  rows.forEach((r, i) => {
+    if (r.kind !== "head") return;
+    for (let j = i + 1; j < rows.length; j++) {
+      const s = rows[j]!;
+      if (s.kind === "head" && s.level <= r.level) break;
+      if (s.kind !== "head" && keep[j]) {
+        keep[i] = true;
+        break;
+      }
+    }
+  });
+  return rows.filter((_, i) => keep[i]);
+}

@@ -3,7 +3,7 @@ import { receiptsFor, type Office } from "../model";
 import { period, type EmployeeReport } from "../reports";
 import { rupeesInWords } from "../words";
 
-import { claimRows, evidenceOf } from "../form12bb";
+import { claimRows, evidenceOf, visibleClaims } from "../form12bb";
 import type { FullYear } from "../reports";
 
 /** Descriptions typed against Chapter VI-A rows, as the evidence column of Form 12BB / 124. */
@@ -159,8 +159,8 @@ export function Form12BBPrint({ office, r }: { office: Office; r: EmployeeReport
   const { emp, year } = r;
   const neu = isNewAct(office.fy);
   const rows = claimRows(year, emp);
-  // Print every heading, and only the lines that have an amount or text.
-  const shown = rows.filter((c) => c.kind === "head" || (c.kind === "text" ? !!c.text : c.amount > 0));
+  // Only the claims that have an amount (none in the new regime), with their headings.
+  const shown = visibleClaims(rows, emp.regime);
   let n = 0;
   return (
     <div className="print-page f12p">

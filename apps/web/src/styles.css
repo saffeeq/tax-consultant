@@ -439,3 +439,5 @@ label.check input { width:auto; }
 .modal .oi-head + .saved-note, .modal .oi-head + .banner, .modal .oi-head + .msg { margin-top:12px; }
 .side-list-head { flex-wrap:wrap; gap:6px; } .side-list-head button { white-space:nowrap; }
 .spark-was { font-size:10.5px; color:#b45309; text-decoration:line-through; }
+.spark-emp td.ded-list, td.ded-list { font-size: 12px; color: #374151; max-width: 230px; }
+.f12-empty { margin: 14px 0; padding: 14px 16px; border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; line-height: 1.6; }
