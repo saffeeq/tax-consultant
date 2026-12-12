@@ -16,8 +16,9 @@ describe("salary grid", () => {
     y = fillDa(y, scales[0]!.rates);
     expect(y.months[0]!.da).toBe(17500); // 35% of 50,000
     const t = annualTotals(y);
-    expect(t.grossSalary).toBe(12 * (50000 + 17500 + 2000));
-    expect(t.basicPlusDa).toBe(12 * 67500);
+    expect(y.months[7]!.da).toBe(18500); // 37% from October 2026
+    expect(t.grossSalary).toBe(12 * (50000 + 2000) + 7 * 17500 + 5 * 18500);
+    expect(t.basicPlusDa).toBe(12 * 50000 + 7 * 17500 + 5 * 18500);
     expect(t.sec80CFromSalary).toBe(12 * 5000);
     expect(t.tds).toBe(1000);
   });

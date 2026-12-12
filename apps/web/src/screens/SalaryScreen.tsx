@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { SalaryDrawn } from "../spark";
+import { pickPdf } from "./SparkBillImport";
+import { readSalaryDrawn, SparkDrawnImport } from "./SparkDrawnImport";
 import { daScales, type DaTable } from "../da";
 import { employees as empStore } from "../db";
 import { useSalaryYear } from "../hooks/useSalaryYear";
@@ -87,6 +90,9 @@ export function SalaryScreen(props: {
   const scales = daScales(props.daTables, props.office.state, fy);
   const fyStart = Number(fy.slice(0, 4));
   const [saved, setSaved] = useState("");
+  // A SPARK salary drawn statement read from a PDF, waiting for the user to confirm.
+  const [drawn, setDrawn] = useState<SalaryDrawn | null>(null);
+  const [drawnErr, setDrawnErr] = useState("");
   const wantFocus = useRef(false);
   useEffect(() => {
     if (year && wantFocus.current) {
@@ -231,6 +237,10 @@ export function SalaryScreen(props: {
   return (
     <>
       <div className="box sal-box">
+        {drawn && (
+          <SparkDrawnImport emp={emp} fy={fy} year={year} drawn={drawn} daRates={ctx.daRates} daScaleName={daScaleIdx >= 0 ? `DA ${scales[daScaleIdx]?.name ?? "scale"}` : "the DA typed"} onClose={() => setDrawn(null)}
+            onApply={(y) => { change(y); setDrawn(null); setSaved(`Salary of ${emp.name} filled from the SPARK statement.`); }} />
+        )}
         <div className="sal-head">
           <div>
             <h1 style={{ margin: 0 }}>Salary FY {fy}</h1>
@@ -247,8 +257,13 @@ export function SalaryScreen(props: {
           {props.onOpenRelief && (rowEarnings(year.arrears) > 0 || (year.arrearYears?.length ?? 0) > 0) && (
             <button className="secondary" title="Arrears were paid this year: work out relief u/s 89(1)" onClick={props.onOpenRelief}>Form 10E</button>
           )}
+          <button className="secondary" title="Fill this year from the employee's SPARK salary drawn statement (PDF)" onClick={() => pickPdf(async (f) => {
+            setDrawnErr("");
+            try { setDrawn(await readSalaryDrawn(f)); } catch (e) { setDrawnErr(`${f.name}: ${(e as Error).message}`); }
+          })}>Import SPARK statement</button>
           <button className="danger" onClick={clearAll} title="Clear all months, arrears and lump sums of this year">Clear all</button>
         </div>
+        {drawnErr && <p className="msg err">{drawnErr}</p>}
         {navBar}
         <p className="muted hint">
           Type and press <kbd>Enter</kbd> or the arrow keys to move. DA and HRA fill in from basic pay at the rate chosen in the column header.

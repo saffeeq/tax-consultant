@@ -74,7 +74,7 @@ export function StatementTable({ s }: { s: StatementResult }) {
 }
 
 /** The printed statement, with office and employee details and signatures. */
-export function StatementPrint({ office, emp, s, regime, year }: { office: Office; emp: Employee; s: StatementResult; regime: "old" | "new"; year?: SalaryYear }) {
+export function StatementPrint({ office, emp, s, regime, year }: { office: Office; emp: Employee; s: StatementResult; regime: "old" | "new"; year: SalaryYear }) {
   return (
     <>
     <div className="print-page stp">
