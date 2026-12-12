@@ -2,6 +2,7 @@ import { getRulePack } from "@tax-consultant/engine";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { bundledDaTables, type DaTable } from "./da";
 import type { Employee, Office, SalaryYear } from "./model";
+import { modeOf } from "./salary";
 
 interface TaxDB extends DBSchema {
   offices: { key: string; value: Office };
@@ -153,8 +154,22 @@ export const employees = {
   },
 };
 
+/**
+ * Salary saved before the HRA limit (0.7) may hold HRA above it. HRA worked out from a percentage is
+ * limited when read; an amount typed by hand is kept as typed.
+ */
+function capHra(s: SalaryYear | undefined): SalaryYear | undefined {
+  if (!s?.months?.some((m) => modeOf(m, "hra") !== "amt" && (m.hraRate ?? 0) > 0 && m.hra > Math.round((m.hraRate ?? 0) * 100000))) return s;
+  return {
+    ...s,
+    months: s.months.map((m) =>
+      modeOf(m, "hra") !== "amt" && (m.hraRate ?? 0) > 0 ? { ...m, hra: Math.min(m.hra, Math.round((m.hraRate ?? 0) * 100000)) } : m,
+    ),
+  };
+}
+
 export const salaries = {
-  get: async (employeeId: string, fy: string) => (await db()).get("salaries", `${employeeId}:${fy}`),
+  get: async (employeeId: string, fy: string) => capHra(await (await db()).get("salaries", `${employeeId}:${fy}`)),
   put: async (s: SalaryYear) => void (await (await db()).put("salaries", s)),
   /** Financial years that have salary data for any of these employees. */
   async yearsFor(ids: string[]) {
@@ -165,7 +180,7 @@ export const salaries = {
   },
   async forEmployees(ids: string[], fy: string) {
     const d = await db();
-    return Promise.all(ids.map((id) => d.get("salaries", `${id}:${fy}`)));
+    return Promise.all(ids.map(async (id) => capHra(await d.get("salaries", `${id}:${fy}`))));
   },
 };
 
