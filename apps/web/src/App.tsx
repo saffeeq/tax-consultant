@@ -11,6 +11,8 @@ import { FyPicker } from "./FyPicker";
 import { beforeClose, DOWNLOAD_PAGE, isDesktop, newerDesktopVersion, openExternal } from "./platform";
 import { AdminScreen } from "./screens/AdminScreen";
 import { BackupScreen } from "./screens/BackupScreen";
+import { pickPdf, readInnerBill, SparkBillImport } from "./screens/SparkBillImport";
+import type { InnerBill } from "./spark";
 import { EmployeesScreen } from "./screens/EmployeesScreen";
 import { Login, Logo } from "./screens/Login";
 import { OfficeScreen } from "./screens/OfficeScreen";
@@ -47,6 +49,10 @@ export function App() {
   const [rulesNotice, setRulesNotice] = useState<RulesUpdate | null>(null);
   const [quick, setQuick] = useState(false);
   const [newVersion, setNewVersion] = useState<string | null>(null);
+  // SPARK inner bill being imported, an error reading one, and a counter that makes the lists load again after an import.
+  const [sparkBill, setSparkBill] = useState<InnerBill | null>(null);
+  const [sparkErr, setSparkErr] = useState("");
+  const [importTick, setImportTick] = useState(0);
 
   const office = allOffices.find((o) => o.id === officeId) ?? null;
 
@@ -130,6 +136,16 @@ export function App() {
     if (officeId) empStore.forOffice(officeId).then(setEmps);
   }, [tab, officeId]);
 
+  const importBill = () =>
+    pickPdf(async (f) => {
+      setSparkErr("");
+      try {
+        setSparkBill(await readInnerBill(f));
+      } catch (e) {
+        setSparkErr(`${f.name}: ${(e as Error).message}`);
+      }
+    });
+
   if (!user && !quick) return <Login onSignedIn={setUser} onQuick={() => void startQuick()} />;
 
   const backupOld = !isDesktop && (!lastBackup || Date.now() - Date.parse(lastBackup) > 14 * 86400000);
@@ -196,6 +212,11 @@ export function App() {
             <button className="link" onClick={() => setTab("backup")}>Save a backup file</button>
           </div>
         )}
+        {sparkErr && <div className="banner no-print">{sparkErr} <button className="link" onClick={() => setSparkErr("")}>OK</button></div>}
+        {sparkBill && (
+          <SparkBillImport bill={sparkBill} daTables={daTables} onClose={() => setSparkBill(null)}
+            onDone={(ids) => { setSparkBill(null); setImportTick((t) => t + 1); void reload(officeId && ids.includes(officeId) ? officeId : ids[0] ?? officeId); }} />
+        )}
         {tab === "office" && (
           <OfficeScreen
             key={newOffice ? "new" : officeId ?? "none"}
@@ -208,7 +229,7 @@ export function App() {
           />
         )}
         {tab === "employees" && office && (
-          <EmployeesScreen office={office} daTables={daTables} onOpenSalary={(e) => { setSalaryEmp(e.id); setTab("salary"); }}
+          <EmployeesScreen key={importTick} office={office} daTables={daTables} onImportBill={quick ? undefined : importBill} onOpenSalary={(e) => { setSalaryEmp(e.id); setTab("salary"); }}
             onOpenRelief={(e) => { setSalaryEmp(e.id); setTab("relief"); }} />
         )}
         {tab === "salary" && office && (
@@ -232,7 +253,7 @@ export function App() {
           <ReportsScreen key={`${office.id}:${office.fy}`} office={office} employees={emps} onOfficeChanged={() => void reload(office.id)} />
         )}
         {tab === "admin" && user?.role === "admin" && <AdminScreen />}
-        {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} />}
+        {tab === "backup" && <BackupScreen onRestored={(id) => void reload(id)} onImportBill={importBill} />}
         <div className="print-date">Date: {new Date().toLocaleDateString("en-GB")}</div>
         <div className="print-only print-foot">Prepared with Tax Consultant (tax.keralaservice.org) &middot; tax rules {rulesVersion || getRulePack().rulesVersion}</div>
         <p className="muted no-print">Tax rules {rulesVersion || "built in"}. {quick ? "Quick mode: nothing is saved." : isDesktop ? "Data is kept on this computer only." : "Data is kept in this browser only."}</p>

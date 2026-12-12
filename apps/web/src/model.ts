@@ -30,6 +30,8 @@ export interface Office {
   officerDesignation: string;
   officerPan: string;
   fy: string;
+  /** SPARK office code (from an inner bill), used to find this office again on the next import. */
+  sparkCode?: string;
   incomeRounding: RoundingMode;
   taxRounding: RoundingMode;
   /** Receipt numbers of the quarterly TDS statements (24Q / Form 138), Q1 to Q4. */

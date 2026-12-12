@@ -11,7 +11,7 @@ import { rowEarnings } from "../salary";
 import { newEmployee, PAN_RE, type Employee, type Office } from "../model";
 import { Choice, Message, Text } from "../ui";
 
-export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void; onOpenRelief: (e: Employee) => void }) {
+export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; onOpenSalary: (e: Employee) => void; onOpenRelief: (e: Employee) => void; onImportBill?: () => void }) {
   const [list, setList] = useState<Employee[]>([]);
   const [edit, setEdit] = useState<Employee | null>(null);
   const [search, setSearch] = useState("");
@@ -116,7 +116,10 @@ export function EmployeesScreen(props: { office: Office; daTables: DaTable[]; on
       <div className="box side-list no-print">
         <div className="side-list-head">
           <h1>Employees ({list.length})</h1>
-          <button className="secondary" onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>+ Add</button>
+          <span style={{ display: "flex", gap: 6 }}>
+            {props.onImportBill && <button className="secondary" title="Bring in offices, employees and pay from a SPARK inner bill (PDF)" onClick={props.onImportBill}>Import bill</button>}
+            <button className="secondary" onClick={() => { setMsg({ text: "", error: false }); setEdit(newEmployee(props.office.id)); }}>+ Add</button>
+          </span>
         </div>
         <input placeholder="Search name, PAN, designation" value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="saved-key"><i /> Saved for FY {props.office.fy} <span>{list.filter((e) => e.savedFys?.includes(props.office.fy)).length} of {list.length}</span></div>

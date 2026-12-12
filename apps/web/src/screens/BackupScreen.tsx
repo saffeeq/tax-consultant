@@ -7,7 +7,7 @@ import { readXlsx } from "../xlsx/read";
 import { Message } from "../ui";
 import { autoBackups, isDesktop, saveFile, type AutoBackup } from "../platform";
 
-export function BackupScreen({ onRestored }: { onRestored: (officeId?: string) => void }) {
+export function BackupScreen({ onRestored, onImportBill }: { onRestored: (officeId?: string) => void; onImportBill: () => void }) {
   const [msg, setMsg] = useState({ text: "", error: false });
   const [importMsg, setImportMsg] = useState({ text: "", error: false });
 
@@ -116,6 +116,16 @@ export function BackupScreen({ onRestored }: { onRestored: (officeId?: string) =
         ) : <p className="muted">None yet.</p>}
       </div>
     )}
+    <div className="box">
+      <h1>Import from a SPARK inner bill (PDF)</h1>
+      <p>
+        Brings in the offices, employees (name, PEN, designation) and each employee's Basic pay, DA and HRA for the whole financial year
+        from a SPARK inner bill PDF. Offices and employees you already have are matched by SPARK code, PEN or name, and you can change the matches before importing.
+      </p>
+      <div className="row">
+        <button className="secondary" onClick={onImportBill}>Choose inner bill PDF</button>
+      </div>
+    </div>
     <div className="box">
       <h1>Import from the TDS Consultant Excel tool</h1>
       <p>
