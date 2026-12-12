@@ -225,7 +225,11 @@ export function createApp(deps: AppDeps) {
   const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
   // The web app is built into public/app (see scripts-package.mjs); the site's front page opens it.
   app.get("/", (_req, res) => res.redirect("/app/"));
-  app.use(express.static(publicDir, { extensions: ["html"] }));
+  app.use(express.static(publicDir, {
+    extensions: ["html"],
+    // Module scripts must be sent as JavaScript, whatever the host's own MIME list says.
+    setHeaders: (res, file) => { if (file.endsWith(".mjs")) res.setHeader("Content-Type", "text/javascript; charset=utf-8"); },
+  }));
   app.get("/app/*", (_req, res, next) => res.sendFile(path.join(publicDir, "app", "index.html"), (err) => err && next()));
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
