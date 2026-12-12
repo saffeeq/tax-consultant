@@ -45,11 +45,18 @@ export interface AutoBackup {
   modified: string;
 }
 
+/** Each login keeps its automatic backups in its own folder, named by its email. */
+const account = () => {
+  const u = JSON.parse(localStorage.getItem("tc_user") ?? "null") as { email?: string } | null;
+  if (!u?.email) throw new Error("Sign in first.");
+  return u.email;
+};
+
 export const autoBackups = {
-  /** Writes today's automatic backup into Documents/Tax Consultant Backups and returns the folder. Keeps the newest 30. */
-  write: (json: string) => invoke<string>("write_backup", { json }),
-  list: () => invoke<{ folder: string; files: AutoBackup[] }>("list_backups"),
-  read: (name: string) => invoke<string>("read_backup", { name }),
+  /** Writes today's automatic backup into Documents/Tax Consultant Backups/<email> and returns the folder. Keeps the newest 30. */
+  write: (json: string) => invoke<string>("write_backup", { json, account: account() }),
+  list: () => invoke<{ folder: string; files: AutoBackup[] }>("list_backups", { account: account() }),
+  read: (name: string) => invoke<string>("read_backup", { name, account: account() }),
 };
 
 /** Runs fn just before the desktop window closes (no-op in the browser). */
