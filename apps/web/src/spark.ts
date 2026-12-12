@@ -46,6 +46,29 @@ export interface BillEmployee {
   /** Other allowances in the bill (PCA, NSA, special allowances...). */
   otherAllowances: number;
   gross: number;
+  /** Recoveries that go into the statement: GPF (PF KWA), SLI, GIS, LIC, NPS (with NPS arrear), GPAIS, Medisep, FBS. Advances, loans, society and bank recoveries are left out. */
+  ded: BillDeductions;
+}
+
+export interface BillDeductions {
+  gpf: number; sli: number; gis: number; lic: number; nps: number; gpais: number; medisep: number;
+  /** Family Benefit Scheme: goes under Others recoveries as its own head. */
+  fbs: number;
+}
+
+/** Which statement recovery a bill column is, or undefined for columns that are left out (advances, loans, society, bank, totals). */
+export function billDeduction(col: string): keyof BillDeductions | undefined {
+  const c = col.toUpperCase().replace(/\s+/g, "");
+  if (/ADV|LOAN|ONAM|STY|SOC|BANK|TOTAL|AMOUNT|FEST/.test(c)) return undefined;
+  if (/^GPAI/.test(c)) return "gpais";
+  if (/^(G?PF|GPF)/.test(c)) return "gpf";
+  if (/^SLI/.test(c)) return "sli";
+  if (/^GIS/.test(c)) return "gis";
+  if (/^LIC/.test(c)) return "lic";
+  if (/^NPS/.test(c)) return "nps";
+  if (/^MEDISEP/.test(c)) return "medisep";
+  if (/^(FBS|FAMILYBEN)/.test(c)) return "fbs";
+  return undefined;
 }
 
 export interface BillOffice {
@@ -124,7 +147,12 @@ export function parseInnerBill(lines: PdfLine[]): InnerBill {
       const firstDed = cols.findIndex((c) => c.name.startsWith("GROSS"));
       const allowanceCols = cols.slice(0, firstDed).filter((c) => ![...known].some((k) => c.name.startsWith(k)) && !/^(SL|EMPLOYEE)/.test(c.name));
       const otherAllowances = allowanceCols.reduce((s, c) => s + (v[c.name] ?? 0), 0);
-      last = { sl: Number(emp[1]), pen: emp[2], name: emp[3].trim(), designation, scale, basic, da, hra, cca, otherAllowances, gross };
+      const ded: BillDeductions = { gpf: 0, sli: 0, gis: 0, lic: 0, nps: 0, gpais: 0, medisep: 0, fbs: 0 };
+      for (const c of cols.slice(firstDed + 1)) {
+        const k = billDeduction(c.name);
+        if (k) ded[k] += v[c.name] ?? 0;
+      }
+      last = { sl: Number(emp[1]), pen: emp[2], name: emp[3].trim(), designation, scale, basic, da, hra, cca, otherAllowances, gross, ded };
       offices[offices.length - 1].employees.push(last);
       continue;
     }

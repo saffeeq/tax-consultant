@@ -10,7 +10,7 @@ const at = (y: number, x: number, str: string, w = str.length * 6): PdfItem => (
 const row = (y: number, cells: [number, string][]) => cells.map(([right, s]) => at(y, right - s.length * 6, s));
 
 function billLines() {
-  const h = [["SL No", 22], ["Employee", 68], ["B Pay/L.Sal", 254], ["Basic Less", 328], ["DA", 402], ["HRA", 462], ["CCA", 522], ["PCA", 582], ["Gross", 883], ["SLI-SUB", 944], ["Total", 1546]] as const;
+  const h = [["SL No", 22], ["Employee", 68], ["B Pay/L.Sal", 254], ["Basic Less", 328], ["DA", 402], ["HRA", 462], ["CCA", 522], ["PCA", 582], ["Gross", 883], ["SLI-SUB", 944], ["GPAIS_8", 1004], ["PFKWA", 1064], ["GIS", 1124], ["LIC", 1184], ["NPSindSt", 1245], ["Sty R DB", 1305], ["Bank R", 1365], ["NPSindLA", 1425], ["PF -Loan", 1485], ["Total", 1546]] as const;
   const items: PdfItem[] = [
     at(46, 739, "KERALA WATER AUTHORITY"), at(64, 707, "Rural Water Supply Sub Division Demo"),
     at(80, 604, "PAY AND ALLOWANCE IN RESPECT OF Establishment Salary Bill FOR November 2026"),
@@ -26,7 +26,7 @@ function billLines() {
     at(240, 22, "Office Name/Code:- Rural Water Supply Sub Division Demo(41120000)"),
     at(256, 22, "Head Clerk (State 38300-93400) - Pre.Scale 28500 - 66500"),
     at(272, 58, "3 G90003"), at(272, 121, "( )DEMO PERSON C"),
-    ...row(272, [[323, "60700"], [397, "56700"], [458, "22459"], [518, "6070"], [578, "0"], [639, "0"], [940, "85229"], [1000, "1500"], [1578, "1500"]]),
+    ...row(272, [[323, "60700"], [397, "56700"], [458, "22459"], [518, "6070"], [578, "0"], [639, "0"], [940, "85229"], [1000, "1500"], [1060, "1000"], [1120, "5000"], [1180, "1300"], [1241, "699"], [1301, "200"], [1361, "3000"], [1421, "7000"], [1481, "300"], [1541, "2500"], [1578, "22499"]]),
     at(300, 22, "Total 141600"),
   ];
   return groupLines(items);
@@ -56,14 +56,28 @@ describe("SPARK inner bill", () => {
     expect(payPattern(b, scales, bill.month)).toMatchObject({ hraRate: 0, hraAmount: 1500 }); // not a usual rate: kept as an amount
     const pc = payPattern(c, scales, bill.month);
     expect(pc).toMatchObject({ daScale: 0, hraRate: 0.1 });
-    const y = yearFromBill(newSalaryYear("e", "2026-27"), c, pc, scales);
+    const y = yearFromBill(newSalaryYear("e", "2026-27"), c, pc, scales, bill.month);
     expect(y.months.map((m) => m.basic)).toEqual(Array(12).fill(60700));
     expect(y.months[0].da).toBe(Math.round(60700 * 0.35)); // March: 35%
     expect(y.months[6].da).toBe(Math.round(60700 * 0.35)); // September
     expect(y.months[7].da).toBe(22459); // October: 37%, as in the bill
     expect(y.months.every((m) => m.hra === 6070)).toBe(true);
-    const yb = yearFromBill(newSalaryYear("e2", "2026-27"), b, payPattern(b, scales, bill.month), scales);
+    // Recoveries: GPF (PF KWA), SLI, GIS, LIC every month; NPS with its arrear; GPAIS only in the bill's month;
+    // society, bank, PF loan and TDS left out.
+    expect(c.ded).toEqual({ gpf: 5000, sli: 1500, gis: 1300, lic: 699, nps: 200 + 300, gpais: 1000, medisep: 0, fbs: 0 });
+    expect(y.months[0]).toMatchObject({ gpf: 5000, sli: 1500, gis: 1300, lic: 699, nps: 500, gpais: 0, others: 0, tds: 0 });
+    expect(y.months.map((m) => m.gpais)).toEqual(y.months.map((_, i) => (i === 8 ? 1000 : 0)));
+    const yb = yearFromBill(newSalaryYear("e2", "2026-27"), b, payPattern(b, scales, bill.month), scales, bill.month);
     expect(yb.months.every((m) => m.hra === 1500 && m.hraMode === "amt")).toBe(true);
+  });
+
+  it("puts FBS under Others as its own head", () => {
+    const scales = daScales(bundledDaTables, "Kerala", "2026-27");
+    const c = { ...bill.offices[1].employees[0] };
+    c.ded = { ...c.ded, fbs: 400 };
+    const y = yearFromBill(newSalaryYear("e", "2026-27"), c, payPattern(c, scales, bill.month), scales, bill.month);
+    expect(y.otherHeads?.recoveries).toEqual(["FBS"]);
+    expect(y.months.every((m) => m.others === 400 && m.othersItems?.FBS === 400)).toBe(true);
   });
 
   it("matches offices by code, name or abbreviation", () => {

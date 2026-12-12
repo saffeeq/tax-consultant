@@ -4,7 +4,7 @@ import { employees as empStore, offices as officeStore, salaries } from "../db";
 import { amt } from "../format";
 import type { Employee, Office } from "../model";
 import { pdfLines } from "../pdfText";
-import { parseInnerBill, type InnerBill } from "../spark";
+import { parseInnerBill, type BillDeductions, type InnerBill } from "../spark";
 import { applyInnerBill, monthName, officeMatch, payPattern, suggestEmployee, type ImportOutcome } from "../sparkImport";
 import { Message } from "../ui";
 
@@ -123,7 +123,8 @@ export function SparkBillImport(props: { bill: InnerBill; daTables: DaTable[]; o
         <p className="spark-how">
           For each employee, <b>Basic pay</b> of the bill is filled for every month from March {bill.fy.slice(0, 4)} to {lastMonth}.{" "}
           <b>DA</b> follows the DA table month by month ({daSteps || "no DA table for this year"}). <b>HRA</b> rate is read from the bill
-          (no HRA in the bill: left blank). Check the months where pay changed in the Salary tab, or import each employee's SPARK salary drawn statement there.
+          (no HRA in the bill: left blank). <b>Deductions</b> GPF, SLI, GIS, LIC, NPS (with NPS arrear), Medisep and FBS are filled
+          every month; GPAIS only in {monthName(bill.month, bill.fy)}. Advances, loans, society, bank recoveries and TDS are not taken. Check the months where pay changed in the Salary tab, or import each employee's SPARK salary drawn statement there.
         </p>
 
         <h2>1. Offices</h2>
@@ -164,7 +165,7 @@ export function SparkBillImport(props: { bill: InnerBill; daTables: DaTable[]; o
           return (
             <table className="spark-emp">
               <thead>
-                <tr><th>Sl.</th><th>PEN</th><th>Name in the bill</th><th>Designation</th><th className="num">Basic</th><th className="num">DA</th><th className="num">HRA</th><th>Employee in the app</th></tr>
+                <tr><th>Sl.</th><th>PEN</th><th>Name in the bill</th><th>Designation</th><th className="num">Basic</th><th className="num">DA</th><th className="num">HRA</th><th>Deductions</th><th>Employee in the app</th></tr>
               </thead>
               <tbody>
                 {bo.employees.map((e, ei) => {
@@ -181,6 +182,7 @@ export function SparkBillImport(props: { bill: InnerBill; daTables: DaTable[]; o
                       <td className="num">{amt(e.basic)}</td>
                       <td className="num">{pct(p.daRate)}{p.daScale < 0 && <div className="tag warn">not in DA table: {scales[0]?.name ?? "scale"} used</div>}</td>
                       <td className="num">{p.hraRate ? pct(p.hraRate) : p.hraAmount ? <>{amt(p.hraAmount)}<div className="muted" style={{ fontSize: 11 }}>fixed amount</div></> : <span className="muted">none</span>}</td>
+                      <td className="ded-list">{dedText(e.ded) || <span className="muted">none</span>}</td>
                       <td>
                         <select value={id ?? ""} onChange={(ev) => setEmp(open, ei, ev.target.value || null)} disabled={!target}>
                           <option value="">+ New employee</option>
@@ -209,4 +211,12 @@ export function SparkBillImport(props: { bill: InnerBill; daTables: DaTable[]; o
       </div>
     </div>
   );
+}
+
+const DED_LABELS: [keyof BillDeductions, string][] = [
+  ["gpf", "GPF"], ["sli", "SLI"], ["gis", "GIS"], ["lic", "LIC"], ["nps", "NPS"], ["medisep", "Medisep"], ["fbs", "FBS"], ["gpais", "GPAIS"],
+];
+
+function dedText(d: BillDeductions): string {
+  return DED_LABELS.filter(([k]) => d[k] > 0).map(([k, l]) => `${l} ${d[k].toLocaleString("en-IN")}`).join(" · ");
 }
