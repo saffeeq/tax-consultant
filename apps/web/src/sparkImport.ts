@@ -116,8 +116,10 @@ export async function applyInnerBill(bill: InnerBill, choice: ImportChoice, stor
     const scales = daScales(daTables, office.state || "Kerala", bill.fy);
     const existing = await store.employeesOf(office.id);
     for (const [ei, be] of bo.employees.entries()) {
-      const p = payPattern(be, scales, bill.month);
       const old = existing.find((x) => x.id === choice.employees[oi]?.[ei]);
+      const p0 = payPattern(be, scales, bill.month);
+      // DA always follows a DA scale: the one matching the bill, else the employee's own (or the first).
+      const p = { ...p0, daScale: p0.daScale >= 0 ? p0.daScale : scales.length ? Math.min(old?.daScale ?? 0, scales.length - 1) : -1 };
       const emp: Employee = old
         ? { ...old, pen: old.pen || be.pen, designation: old.designation || be.designation, hraRate: p.hraRate, daScale: p.daScale >= 0 ? p.daScale : old.daScale }
         : { ...newEmployee(office.id), name: be.name.toUpperCase(), designation: be.designation, pen: be.pen, hraRate: p.hraRate, daScale: Math.max(0, p.daScale) };
@@ -158,16 +160,19 @@ function earningsRow(r: DrawnRow): MonthRow {
 /**
  * Put a SPARK salary drawn statement into the year: monthly pay and deductions, leave surrender,
  * arrears and excess pay drawn as arrear lines, PLI and profession tax into the statement's deductions.
- * Months the statement does not have keep what was entered.
+ * Months the statement does not have keep what was entered. DA is worked out from the year's DA scale, not taken from SPARK.
  */
-export function applyDrawn(base: SalaryYear, d: SalaryDrawn): SalaryYear {
+export function applyDrawn(base: SalaryYear, d: SalaryDrawn, daRates: number[] | null): SalaryYear {
   const y = withDefaults(base);
   const months = y.months.map((m, i) => {
     const r = d.months.find((x) => x.month === i);
     if (!r) return m;
     const surrenderTax = d.surrender.filter((s) => s.month === i).reduce((t, s) => t + s.tax, 0);
+    // DA always follows the DA scale of the year (SPARK shows the old rate for months not yet processed).
+    const da = daRates ? { daMode: "auto" as const, daRate: daRates[i] ?? 0, da: Math.round(r.basic * (daRates[i] ?? 0)) } : {};
     return {
       ...earningsRow(r),
+      ...da,
       gpf: r.pf, sli: r.sli, gis: r.gis, lic: r.lic, gpais: r.gpai, nps: r.nps, medisep: r.medisep, others: r.hba,
       tds: r.tax + surrenderTax,
     };

@@ -179,7 +179,7 @@ export function SparkBillImport(props: { bill: InnerBill; daTables: DaTable[]; o
                       <td><b>{e.name}</b></td>
                       <td className="muted">{e.designation}<br /><span style={{ fontSize: 11.5 }}>Scale {e.scale}</span></td>
                       <td className="num">{amt(e.basic)}</td>
-                      <td className="num">{pct(p.daRate)}{p.daScale < 0 && <div className="tag warn">not in DA table</div>}</td>
+                      <td className="num">{pct(p.daRate)}{p.daScale < 0 && <div className="tag warn">not in DA table: {scales[0]?.name ?? "scale"} used</div>}</td>
                       <td className="num">{p.hraRate ? pct(p.hraRate) : p.hraAmount ? <>{amt(p.hraAmount)}<div className="muted" style={{ fontSize: 11 }}>fixed amount</div></> : <span className="muted">none</span>}</td>
                       <td>
                         <select value={id ?? ""} onChange={(ev) => setEmp(open, ei, ev.target.value || null)} disabled={!target}>

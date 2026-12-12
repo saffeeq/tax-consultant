@@ -438,3 +438,4 @@ label.check input { width:auto; }
 .spark-sum em { font-size:11.5px; color:var(--muted); font-style:normal; }
 .modal .oi-head + .saved-note, .modal .oi-head + .banner, .modal .oi-head + .msg { margin-top:12px; }
 .side-list-head { flex-wrap:wrap; gap:6px; } .side-list-head button { white-space:nowrap; }
+.spark-was { font-size:10.5px; color:#b45309; text-decoration:line-through; }

@@ -110,9 +110,11 @@ describe("SPARK salary drawn statement", () => {
     expect(drawnMatches(emp, d)).toMatchObject({ ok: true, how: "pen" });
     expect(drawnMatches({ ...emp, pen: "G11111" }, d).ok).toBe(false);
     expect(drawnMatches({ ...emp, pen: "" }, d)).toMatchObject({ ok: true, how: "name" });
-    const y = applyDrawn(newSalaryYear("e", "2026-27"), d);
-    expect(y.months[7]).toMatchObject({ basic: 60700, da: 22459, daMode: "amt", hra: 6070, gpf: 5000, gpais: 1000, medisep: 500, tds: 2000 });
-    expect(y.months[0].tds).toBe(2500); // surrender's income tax goes with that month
+    const rates = daScales(bundledDaTables, "Kerala", "2026-27")[0].rates;
+    const y = applyDrawn(newSalaryYear("e", "2026-27"), d, rates);
+    expect(y.months[7]).toMatchObject({ basic: 60700, da: 22459, daMode: "auto", hra: 6070, gpf: 5000, gpais: 1000, medisep: 500, tds: 2000 });
+    expect(y.months[0].tds).toBe(2500);
+    expect(y.months[0]).toMatchObject({ da: 20755, daMode: "auto" }); // 35% of 59,300 from the DA scale // surrender's income tax goes with that month
     expect(y.months[3].basic).toBe(0); // months not in the statement keep what was there
     expect(y.leaveSurrender).toBe(85985);
     expect(y.arrearItems).toEqual([expect.objectContaining({ label: "Arrear (SPARK)" })]);
@@ -120,6 +122,6 @@ describe("SPARK salary drawn statement", () => {
     expect(y.extras!.professionTax).toBe(1250);
     expect(y.extras!.more80C.pli).toBe(200);
     // Importing again replaces the SPARK arrear line instead of adding a second one.
-    expect(applyDrawn(y, d).arrearItems).toHaveLength(1);
+    expect(applyDrawn(y, d, rates).arrearItems).toHaveLength(1);
   });
 });

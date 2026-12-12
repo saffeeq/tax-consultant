@@ -11,8 +11,14 @@ export async function readSalaryDrawn(f: File): Promise<SalaryDrawn> {
 const ded = (r: DrawnRow) => r.pf + r.sli + r.gis + r.lic + r.gpai + r.pli + r.nps + r.ptax + r.hba + r.medisep + r.tax;
 
 /** Preview of a SPARK salary drawn statement before it fills the employee's year; warns when PEN, name or year differ. */
-export function SparkDrawnImport(props: { emp: Employee; fy: string; year: SalaryYear; drawn: SalaryDrawn; onApply: (y: SalaryYear) => void; onClose: () => void }) {
-  const { emp, drawn: d } = props;
+export function SparkDrawnImport(props: {
+  emp: Employee; fy: string; year: SalaryYear; drawn: SalaryDrawn; daRates: number[] | null; daScaleName: string;
+  onApply: (y: SalaryYear) => void; onClose: () => void;
+}) {
+  const { emp, drawn: raw } = props;
+  // DA as it will be filled: from the DA scale of the year, month by month.
+  const daOf = (r: DrawnRow) => (props.daRates ? Math.round(r.basic * (props.daRates[r.month] ?? 0)) : r.da);
+  const d: SalaryDrawn = { ...raw, months: raw.months.map((r) => { const da = daOf(r); return { ...r, da, gross: r.gross - r.da + da, sparkDa: r.da } as DrawnRow; }) };
   const match = drawnMatches(emp, d);
   const wrongYear = d.fy !== props.fy;
   const hasSalary = props.year.months.some((m) => m.basic > 0);
@@ -50,7 +56,8 @@ export function SparkDrawnImport(props: { emp: Employee; fy: string; year: Salar
           <tbody>
             {d.months.map((r) => (
               <tr key={r.month}>
-                <td>{monthName(r.month, d.fy)}</td><td className="num">{amt(r.basic)}</td><td className="num">{amt(r.da)}<span className="muted" style={{ fontSize: 11 }}> {r.basic ? `${Math.round((r.da / r.basic) * 100)}%` : ""}</span></td>
+                <td>{monthName(r.month, d.fy)}</td><td className="num">{amt(r.basic)}</td><td className="num">{amt(r.da)}<span className="muted" style={{ fontSize: 11 }}> {r.basic ? `${Math.round((r.da / r.basic) * 100)}%` : ""}</span>
+                  {(r as DrawnRow & { sparkDa: number }).sparkDa !== r.da && <div className="spark-was" title="DA in the SPARK statement">SPARK {amt((r as DrawnRow & { sparkDa: number }).sparkDa)}</div>}</td>
                 <td className="num">{amt(r.hra)}</td><td className="num">{amt(r.cca)}</td><td className="num">{amt(r.dpay + r.allowance)}</td><td className="num"><b>{amt(r.gross)}</b></td>
                 <td className="num">{amt(r.pf)}</td><td className="num">{amt(r.sli)}</td><td className="num">{amt(r.gis)}</td><td className="num">{amt(r.lic)}</td>
                 <td className="num">{amt(r.nps)}</td><td className="num">{amt(r.medisep)}</td><td className="num">{amt(r.tax)}</td><td className="num">{amt(ded(r))}</td>
@@ -74,11 +81,11 @@ export function SparkDrawnImport(props: { emp: Employee; fy: string; year: Salar
           <div><span>PLI, profession tax</span><b>{amt(sum(d.months, "pli"))}, {amt(sum(d.months, "ptax"))}</b><em>go to Other income &amp; deductions</em></div>
         </div>
         <p className="muted">
-          The months above replace what is entered for those months{hasSalary ? " (this employee already has salary for this year)" : ""}. DA and HRA come in as amounts, exactly as drawn.
+          The months above replace what is entered for those months{hasSalary ? " (this employee already has salary for this year)" : ""}. HRA comes in as drawn. <b>DA is worked out from {props.daScaleName}</b> for each month, not taken from SPARK (SPARK shows the old rate for months not yet processed); where they differ, SPARK's figure is shown in small type.
           H.B.A. goes under "Others" recoveries.
         </p>
         <div className="row">
-          <button disabled={wrongYear} className={match.ok ? "" : "danger"} onClick={() => props.onApply(applyDrawn(props.year, d))}>
+          <button disabled={wrongYear} className={match.ok ? "" : "danger"} onClick={() => props.onApply(applyDrawn(props.year, raw, props.daRates))}>
             {match.ok ? `Fill salary of ${emp.name}` : `Import into ${emp.name} anyway`}
           </button>
           <button className="secondary" onClick={props.onClose}>Cancel</button>
