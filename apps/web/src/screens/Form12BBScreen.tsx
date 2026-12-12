@@ -1,10 +1,10 @@
 import { printPage } from "../platform";
 import { amt } from "../format";
-import { claimRows, evidenceOf, setEvidence } from "../form12bb";
+import { claimRows, evidenceOf, setEvidence, visibleClaims } from "../form12bb";
 import { useSalaryYear } from "../hooks/useSalaryYear";
 import { withDefaults, type Employee, type Office } from "../model";
 import { employeeReport } from "../reports";
-import { Money, SaveStatus } from "../ui";
+import { SaveStatus } from "../ui";
 import { EmployeeSide } from "./EmployeeSide";
 import { Form12BBPrint } from "./FormsPrint";
 
@@ -45,7 +45,7 @@ export function Form12BBScreen(props: { office: Office; employees: Employee[]; e
     </>
   );
   const y = withDefaults(year);
-  const rows = claimRows(y, emp);
+  const rows = visibleClaims(claimRows(y, emp), emp.regime);
   let report = null;
   try {
     report = employeeReport(props.office, emp, y);
@@ -68,34 +68,48 @@ export function Form12BBScreen(props: { office: Office; employees: Employee[]; e
           <button className="secondary" disabled={!report} onClick={printPage}>Print {neu ? "Form 124" : "Form 12BB"}</button>
         </div>
         <div className="emp-nav">{nav}</div>
-        <p className="muted hint">
-          Items marked <span className="auto-tag">From salary</span> come from the Salary tab and fill in by themselves. Type only the rest, with the evidence or particulars.
-          These amounts are the same as in the Statement tab: a change here shows there too.
-          {emp.residence !== "rented" && " House rent rows appear when the employee lives in a rented house (Employees tab)."}
-        </p>
-        <table className="f12">
-          <thead>
-            <tr><th style={{ width: 50 }}>Sl. No.</th><th>Nature of claim</th><th className="num" style={{ width: 150 }}>Amount (Rs.)</th><th style={{ width: "34%" }}>Evidence / particulars</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => {
-              const pad = { paddingLeft: 8 + r.level * 18 };
-              if (r.kind === "head") return <tr key={i} className="h"><td>{r.sl}</td><td style={pad} colSpan={3}>{r.label}</td></tr>;
-              if (r.kind === "auto") return (
-                <tr key={i} className="auto"><td></td><td style={pad}>{r.label}</td><td className="num">{r.amount ? amt(r.amount) : "–"}</td><td><span className="auto-tag">{r.from ? `From ${r.from}` : "From salary"}</span>{r.from && <input style={{ marginTop: 4 }} placeholder="Evidence / particulars" value={evidenceOf(y, r.key)} onChange={(e) => change(setEvidence(y, r.key, e.target.value))} />}</td></tr>
-              );
-              if (r.kind === "text") return (
-                <tr key={i}><td></td><td style={pad}>{r.label}</td>
-                  <td colSpan={2}><input value={r.text} onChange={(e) => change(r.set(y, e.target.value))} /></td></tr>
-              );
-              return (
-                <tr key={i}><td></td><td style={pad}>{r.label}</td>
-                  <td><Money value={r.amount} onChange={(v) => change(r.set(y, v))} /></td>
-                  <td><input placeholder={r.amount ? "Receipt, policy no., certificate..." : ""} value={evidenceOf(y, r.key)} onChange={(e) => change(setEvidence(y, r.key, e.target.value))} /></td></tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {emp.regime === "new" ? (
+          <div className="f12-empty">
+            <b>{emp.name} is in the new regime.</b> House rent, LTC, housing loan interest, 80C, 80D and the other deductions of this form
+            are not allowed in the new regime, so there is nothing to claim here. If the employee moves to the old regime (Statement or
+            Salary tab), the claims will show here.
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="f12-empty">
+            <b>No claims yet.</b> Deductions from salary (GPF, SLI, GIS, LIC, NPS...) come from the Salary tab. Enter other claims, such as
+            tuition fees, rent or housing loan interest, in the <b>Other income &amp; deductions</b> tab; they will show here for you to add the receipt or particulars.
+          </div>
+        ) : (
+          <>
+            <p className="muted hint">
+              Only the claims that have an amount are shown. Add the receipt or particulars against each. Amounts{" "}
+              <span className="auto-tag">From salary</span> come from the Salary tab; to add a claim such as tuition fees, enter it in the Other income &amp; deductions tab.
+            </p>
+            <table className="f12">
+              <thead>
+                <tr><th style={{ width: 50 }}>Sl. No.</th><th>Nature of claim</th><th className="num" style={{ width: 150 }}>Amount (Rs.)</th><th style={{ width: "34%" }}>Evidence / particulars</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => {
+                  const pad = { paddingLeft: 8 + r.level * 18 };
+                  if (r.kind === "head") return <tr key={i} className="h"><td>{r.sl}</td><td style={pad} colSpan={3}>{r.label}</td></tr>;
+                  if (r.kind === "auto") return (
+                    <tr key={i} className="auto"><td></td><td style={pad}>{r.label}</td><td className="num">{amt(r.amount)}</td><td><span className="auto-tag">{r.from ? `From ${r.from}` : "From salary"}</span>{r.from && <input style={{ marginTop: 4 }} placeholder="Receipt, policy no., certificate..." value={evidenceOf(y, r.key)} onChange={(e) => change(setEvidence(y, r.key, e.target.value))} />}</td></tr>
+                  );
+                  if (r.kind === "text") return (
+                    <tr key={i}><td></td><td style={pad}>{r.label}</td>
+                      <td colSpan={2}><input value={r.text} onChange={(e) => change(r.set(y, e.target.value))} /></td></tr>
+                  );
+                  return (
+                    <tr key={i}><td></td><td style={pad}>{r.label}</td>
+                      <td className="num">{amt(r.amount)}</td>
+                      <td><input placeholder="Receipt, policy no., certificate..." value={evidenceOf(y, r.key)} onChange={(e) => change(setEvidence(y, r.key, e.target.value))} /></td></tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
         <div className="emp-nav">{nav}</div>
       </div>
       </div>

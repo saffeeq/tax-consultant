@@ -1,4 +1,5 @@
 import { amt } from "../format";
+import { ask } from "../platform";
 import type { Employee, SalaryYear } from "../model";
 import { pdfLines } from "../pdfText";
 import { parseSalaryDrawn, type DrawnRow, type SalaryDrawn } from "../spark";
@@ -13,7 +14,7 @@ const ded = (r: DrawnRow) => r.pf + r.sli + r.gis + r.lic + r.gpai + r.pli + r.n
 /** Preview of a SPARK salary drawn statement before it fills the employee's year; warns when PEN, name or year differ. */
 export function SparkDrawnImport(props: {
   emp: Employee; fy: string; year: SalaryYear; drawn: SalaryDrawn; daRates: number[] | null; daScaleName: string;
-  onApply: (y: SalaryYear) => void; onClose: () => void;
+  onApply: (y: SalaryYear, pen?: string) => void; onClose: () => void;
 }) {
   const { emp, drawn: raw } = props;
   // DA as it will be filled: from the DA scale of the year, month by month.
@@ -21,6 +22,17 @@ export function SparkDrawnImport(props: {
   const d: SalaryDrawn = { ...raw, months: raw.months.map((r) => { const da = daOf(r); return { ...r, da, gross: r.gross - r.da + da, sparkDa: r.da } as DrawnRow; }) };
   const match = drawnMatches(emp, d);
   const wrongYear = d.fy !== props.fy;
+  const empPen = emp.pen.trim().toUpperCase();
+  const statementPen = (d.pen || "").trim().toUpperCase();
+  const penDiffers = !!empPen && !!statementPen && empPen !== statementPen;
+  const importIt = async () => {
+    const y = applyDrawn(props.year, raw, props.daRates);
+    // No PEN yet: take the statement's. A different PEN: ask before changing it.
+    if (!statementPen) return props.onApply(y);
+    if (!empPen) return props.onApply(y, statementPen);
+    if (penDiffers && (await ask(`The SPARK statement has PEN ${statementPen}, but ${emp.name} has PEN ${empPen}.\n\nChange the PEN of ${emp.name} to ${statementPen}?\n\nOK: change it and import.  Cancel: import and keep PEN ${empPen}.`))) return props.onApply(y, statementPen);
+    props.onApply(y);
+  };
   const hasSalary = props.year.months.some((m) => m.basic > 0);
   const sum = (rows: DrawnRow[], k: keyof DrawnRow) => rows.reduce((t, r) => t + (r[k] as number), 0);
   return (
@@ -38,10 +50,11 @@ export function SparkDrawnImport(props: {
         {wrongYear ? (
           <p className="msg err">This statement is for FY {d.fy}, but FY {props.fy} is open. Open FY {d.fy} with the year menu at the top, then import it again.</p>
         ) : match.ok ? (
-          <div className="saved-note">✓ {match.how === "pen" ? `PEN ${d.pen} matches ${emp.name}.` : `The name matches ${emp.name}. Enter the PEN in the Employees tab so the next import is checked by PEN.`}</div>
+          <div className="saved-note">✓ {match.how === "pen" ? `PEN ${d.pen} matches ${emp.name}.` : `The name matches ${emp.name}.${d.pen ? ` PEN ${d.pen} will be saved to ${emp.name}.` : ""}`}</div>
         ) : (
           <div className="banner" style={{ borderColor: "#f59e0b" }}>
             <b>⚠ Does not match the employee you chose.</b> {match.problem} Import it into <b>{emp.name}</b> only if you are sure it is the right person.
+            {penDiffers && <> You will be asked whether to change the PEN of {emp.name} to {d.pen}.</>}
           </div>
         )}
 
@@ -85,7 +98,7 @@ export function SparkDrawnImport(props: {
           H.B.A. goes under "Others" recoveries.
         </p>
         <div className="row">
-          <button disabled={wrongYear} className={match.ok ? "" : "danger"} onClick={() => props.onApply(applyDrawn(props.year, raw, props.daRates))}>
+          <button disabled={wrongYear} className={match.ok ? "" : "danger"} onClick={importIt}>
             {match.ok ? `Fill salary of ${emp.name}` : `Import into ${emp.name} anyway`}
           </button>
           <button className="secondary" onClick={props.onClose}>Cancel</button>
