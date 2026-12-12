@@ -14,6 +14,15 @@ export default defineConfig({
   resolve: {
     alias: { "@tax-consultant/engine": fileURLToPath(new URL("../../packages/engine/src/index.ts", import.meta.url)) },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // The pdf.js worker ships as .mjs. Some web hosts don't send .mjs as JavaScript, and the browser
+        // then refuses to load it ("Failed to fetch dynamically imported module"), so give it a .js name.
+        assetFileNames: (a) => ((a.names?.[0] ?? a.name ?? "").endsWith(".mjs") ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]"),
+      },
+    },
+  },
   server: { proxy: { "/api": "http://localhost:3000" } },
   test: { environment: "node" },
 });
