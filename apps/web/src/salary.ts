@@ -76,6 +76,15 @@ export interface RateContext {
 export const modeOf = (r: MonthRow, k: "da" | "hra"): CellMode =>
   (k === "da" ? r.daMode : r.hraMode) ?? (r[k] ? "amt" : "auto");
 
+/**
+ * HRA as a percentage of basic pay, limited to the rate x Rs 1,00,000 (Kerala: 10% up to Rs 10,000,
+ * 8% up to Rs 8,000, 6% up to Rs 6,000, 4% up to Rs 4,000).
+ */
+export function hraFor(basic: number, rate: number): number {
+  const hra = Math.round(basic * rate);
+  return rate > 0 ? Math.min(hra, Math.round(rate * 100000)) : hra;
+}
+
 /** Work out DA and HRA of one month from its basic pay, keeping amounts typed by hand. */
 export function recalcRow(r: MonthRow, month: number | null, ctx: RateContext): MonthRow {
   const out = { ...r };
@@ -90,9 +99,9 @@ export function recalcRow(r: MonthRow, month: number | null, ctx: RateContext): 
   if (hm === "auto") {
     const rate = month === null ? 0 : ctx.hraRate;
     out.hraRate = rate;
-    out.hra = Math.round(r.basic * rate);
+    out.hra = hraFor(r.basic, rate);
     out.hraMode = "auto";
-  } else if (hm === "pct") out.hra = Math.round(r.basic * (r.hraRate ?? 0));
+  } else if (hm === "pct") out.hra = hraFor(r.basic, r.hraRate ?? 0);
   return out;
 }
 

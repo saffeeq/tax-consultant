@@ -2,6 +2,7 @@ import { getRulePack } from "@tax-consultant/engine";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { bundledDaTables, type DaTable } from "./da";
 import type { Employee, Office, SalaryYear } from "./model";
+import { modeOf } from "./salary";
 
 interface TaxDB extends DBSchema {
   offices: { key: string; value: Office };
@@ -11,13 +12,18 @@ interface TaxDB extends DBSchema {
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
-const MAIN_DB = "tax-consultant";
+/** Before 0.7 every login on a computer shared this one database. It is offered once to the next login (see legacyDataSize). */
+const LEGACY_DB = "tax-consultant";
 const QUICK_DB = "tax-consultant-quick";
-let dbName = MAIN_DB;
+/** Used only while nobody is signed in; nothing is saved there. */
+const SIGNED_OUT_DB = "tax-consultant-signed-out";
+let dbName = SIGNED_OUT_DB;
 let dbp: Promise<IDBPDatabase<TaxDB>> | null = null;
 
-export function db() {
-  dbp ??= openDB<TaxDB>(dbName, 1, {
+const STORES = ["offices", "employees", "salaries", "daTables", "meta"] as const;
+
+function open(name: string) {
+  return openDB<TaxDB>(name, 1, {
     upgrade(d) {
       d.createObjectStore("offices", { keyPath: "id" });
       d.createObjectStore("employees", { keyPath: "id" }).createIndex("byOffice", "officeId");
@@ -26,8 +32,63 @@ export function db() {
       d.createObjectStore("meta", { keyPath: "key" });
     },
   });
+}
+
+export function db() {
+  dbp ??= open(dbName);
   return dbp;
 }
+
+function deleteDb(name: string) {
+  return new Promise<void>((resolve) => {
+    const r = indexedDB.deleteDatabase(name);
+    r.onsuccess = r.onerror = r.onblocked = () => resolve();
+  });
+}
+
+/** The database name for one login. Each login on this computer (or browser) sees only its own data. */
+export const accountDbName = (userId: number) => `tax-consultant-user-${userId}`;
+
+/** Switch to the signed-in login's own data. */
+export async function openAccountDb(userId: number) {
+  await switchTo(accountDbName(userId));
+}
+
+/** Signed out: close the login's data so the next login cannot see it. */
+export async function closeAccountDb() {
+  await switchTo(SIGNED_OUT_DB);
+}
+
+async function legacyExists() {
+  // indexedDB.databases() is in all current browsers and in the desktop app's web view.
+  const list = await indexedDB.databases?.().catch(() => null);
+  return list ? list.some((d) => d.name === LEGACY_DB) : true;
+}
+
+/** Offices in the shared database from before 0.7, or 0 when there is none. */
+export async function legacyDataSize(): Promise<number> {
+  if (!(await legacyExists())) return 0;
+  const d = await open(LEGACY_DB);
+  const n = await d.count("offices");
+  d.close();
+  if (!n) await deleteDb(LEGACY_DB);
+  return n;
+}
+
+/** Move the data from before 0.7 into the signed-in login's own database, then delete the shared one. */
+export async function claimLegacyData() {
+  const from = await open(LEGACY_DB);
+  const to = await db();
+  for (const s of STORES) {
+    const rows = await from.getAll(s);
+    const tx = to.transaction(s, "readwrite");
+    for (const r of rows) await tx.store.put(r as never);
+    await tx.done;
+  }
+  from.close();
+  await deleteDb(LEGACY_DB);
+}
+
 
 async function switchTo(name: string) {
   if (dbp) (await dbp).close();
@@ -35,12 +96,7 @@ async function switchTo(name: string) {
   dbName = name;
 }
 
-async function deleteQuickDb() {
-  await new Promise<void>((resolve) => {
-    const r = indexedDB.deleteDatabase(QUICK_DB);
-    r.onsuccess = r.onerror = r.onblocked = () => resolve();
-  });
-}
+const deleteQuickDb = () => deleteDb(QUICK_DB);
 
 /** Quick mode (desktop, no login): work in a separate, empty database that is thrown away afterwards. */
 export async function enterQuickDb() {
@@ -49,10 +105,10 @@ export async function enterQuickDb() {
   await deleteQuickDb();
 }
 
-/** Leave quick mode: delete everything typed there and go back to the office data. */
+/** Leave quick mode: delete everything typed there. The next login opens its own data. */
 export async function leaveQuickDb() {
   if (dbName !== QUICK_DB) return;
-  await switchTo(MAIN_DB);
+  await switchTo(SIGNED_OUT_DB);
   await deleteQuickDb();
 }
 
@@ -98,8 +154,22 @@ export const employees = {
   },
 };
 
+/**
+ * Salary saved before the HRA limit (0.7) may hold HRA above it. HRA worked out from a percentage is
+ * limited when read; an amount typed by hand is kept as typed.
+ */
+function capHra(s: SalaryYear | undefined): SalaryYear | undefined {
+  if (!s?.months?.some((m) => modeOf(m, "hra") !== "amt" && (m.hraRate ?? 0) > 0 && m.hra > Math.round((m.hraRate ?? 0) * 100000))) return s;
+  return {
+    ...s,
+    months: s.months.map((m) =>
+      modeOf(m, "hra") !== "amt" && (m.hraRate ?? 0) > 0 ? { ...m, hra: Math.min(m.hra, Math.round((m.hraRate ?? 0) * 100000)) } : m,
+    ),
+  };
+}
+
 export const salaries = {
-  get: async (employeeId: string, fy: string) => (await db()).get("salaries", `${employeeId}:${fy}`),
+  get: async (employeeId: string, fy: string) => capHra(await (await db()).get("salaries", `${employeeId}:${fy}`)),
   put: async (s: SalaryYear) => void (await (await db()).put("salaries", s)),
   /** Financial years that have salary data for any of these employees. */
   async yearsFor(ids: string[]) {
@@ -110,7 +180,7 @@ export const salaries = {
   },
   async forEmployees(ids: string[], fy: string) {
     const d = await db();
-    return Promise.all(ids.map((id) => d.get("salaries", `${id}:${fy}`)));
+    return Promise.all(ids.map(async (id) => capHra(await d.get("salaries", `${id}:${fy}`))));
   },
 };
 

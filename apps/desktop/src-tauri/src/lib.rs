@@ -12,6 +12,24 @@ use tauri_plugin_dialog::DialogExt;
 const BACKUP_FOLDER: &str = "Tax Consultant Backups";
 const BACKUPS_KEPT: usize = 30;
 
+/// A login's own backup folder name: its email, with only safe characters.
+fn account_folder(account: &str) -> Result<String, String> {
+    let a = account.trim().to_lowercase();
+    let ok = !a.is_empty()
+        && a.len() <= 200
+        && !a.starts_with('.')
+        && !a.contains("..")
+        && a.chars().all(|c| c.is_ascii_alphanumeric() || "@._+-".contains(c));
+    if ok { Ok(a) } else { Err("Not a valid login for the backup folder.".into()) }
+}
+
+/// Documents/Tax Consultant Backups/<email>: each login on this computer keeps its own backups.
+fn account_dir(app: &AppHandle, account: &str) -> Result<PathBuf, String> {
+    let dir = backup_dir(app)?.join(account_folder(account)?);
+    fs::create_dir_all(&dir).map_err(|e| format!("Cannot create {}: {e}", dir.display()))?;
+    Ok(dir)
+}
+
 fn backup_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let base = app
         .path()
@@ -56,8 +74,8 @@ fn print_page(window: WebviewWindow) -> Result<(), String> {
 
 /// Writes today's automatic backup (one file per day, replaced during the day) and keeps the newest 30.
 #[tauri::command]
-fn write_backup(app: AppHandle, json: String) -> Result<String, String> {
-    let dir = backup_dir(&app)?;
+fn write_backup(app: AppHandle, json: String, account: String) -> Result<String, String> {
+    let dir = account_dir(&app, &account)?;
     let name = format!("tax-consultant-auto-{}.json", chrono::Local::now().format("%Y-%m-%d"));
     let tmp = dir.join(format!("{name}.tmp"));
     fs::write(&tmp, json).map_err(|e| format!("Could not write the backup: {e}"))?;
@@ -91,8 +109,8 @@ struct BackupList {
 
 /// Lists the automatic backups, newest first.
 #[tauri::command]
-fn list_backups(app: AppHandle) -> Result<BackupList, String> {
-    let dir = backup_dir(&app)?;
+fn list_backups(app: AppHandle, account: String) -> Result<BackupList, String> {
+    let dir = account_dir(&app, &account)?;
     let mut files: Vec<BackupInfo> = fs::read_dir(&dir)
         .map_err(|e| e.to_string())?
         .filter_map(|e| {
@@ -112,11 +130,11 @@ fn list_backups(app: AppHandle) -> Result<BackupList, String> {
 
 /// Reads one automatic backup by its file name (only files in the backup folder).
 #[tauri::command]
-fn read_backup(app: AppHandle, name: String) -> Result<String, String> {
+fn read_backup(app: AppHandle, name: String, account: String) -> Result<String, String> {
     if !is_backup_name(&name) {
         return Err("Not a backup file.".into());
     }
-    fs::read_to_string(backup_dir(&app)?.join(&name)).map_err(|e| format!("Could not read {name}: {e}"))
+    fs::read_to_string(account_dir(&app, &account)?.join(&name)).map_err(|e| format!("Could not read {name}: {e}"))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -132,7 +150,17 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::is_backup_name;
+    use super::{account_folder, is_backup_name};
+
+    #[test]
+    fn backup_folder_is_the_login_email() {
+        assert_eq!(account_folder("Office.Kozhikode@Example.org").unwrap(), "office.kozhikode@example.org");
+        assert!(account_folder("../x@example.org").is_err());
+        assert!(account_folder("a/b@example.org").is_err());
+        assert!(account_folder("a\\b").is_err());
+        assert!(account_folder("").is_err());
+        assert!(account_folder(".hidden").is_err());
+    }
 
     #[test]
     fn only_backup_files_can_be_read() {

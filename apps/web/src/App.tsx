@@ -3,7 +3,7 @@ import { ask } from "./platform";
 import { useEffect, useState } from "react";
 import { APP_VERSION, session, type SessionUser } from "./api";
 import type { DaTable } from "./da";
-import { daTables as daStore, employees as empStore, discardLeftoverQuickDb, enterQuickDb, inQuickDb, leaveQuickDb, meta, offices as officeStore } from "./db";
+import { claimLegacyData, daTables as daStore, employees as empStore, discardLeftoverQuickDb, enterQuickDb, inQuickDb, leaveQuickDb, legacyDataSize, meta, offices as officeStore, openAccountDb, closeAccountDb } from "./db";
 import { newEmployee, newOffice as blankOffice, type Employee, type Office } from "./model";
 import { syncRules, type RulesUpdate } from "./rulesSync";
 import { autoBackupNow } from "./backup";
@@ -48,6 +48,8 @@ export function App() {
   const [newOffice, setNewOffice] = useState(false);
   const [rulesNotice, setRulesNotice] = useState<RulesUpdate | null>(null);
   const [quick, setQuick] = useState(false);
+  // The login whose own data is open. Screens wait for it, so one login never sees another's data.
+  const [dbUser, setDbUser] = useState<number | null>(null);
   const [newVersion, setNewVersion] = useState<string | null>(null);
   // SPARK inner bill being imported, an error reading one, and a counter that makes the lists load again after an import.
   const [sparkBill, setSparkBill] = useState<InnerBill | null>(null);
@@ -69,15 +71,59 @@ export function App() {
     if (!list.length) setTab("office");
   }
 
+  function clearScreens() {
+    setAllOffices([]);
+    setOfficeId(null);
+    setEmps([]);
+    setSalaryEmp(null);
+    setSparkBill(null);
+    setNewOffice(false);
+    setLastBackup(undefined);
+    setTab("employees");
+  }
+
+  async function signOut() {
+    if (isDesktop) await autoBackupNow().catch(() => undefined);
+    session.clear();
+    setUser(null);
+    setDbUser(null);
+    clearScreens();
+    await closeAccountDb();
+  }
+
+  // Open the signed-in login's own data. Data saved before 0.7 (one shared store for every login on this
+  // computer) is offered once to a login, which can take it or leave it for the login it belongs to.
   useEffect(() => {
     if (!user) return;
-    void reload();
+    let gone = false;
+    void (async () => {
+      await openAccountDb(user.id);
+      const n = await legacyDataSize().catch(() => 0);
+      if (n && !gone && (await ask(
+        `This computer has office data saved before this update (${n} office${n === 1 ? "" : "s"}), not yet linked to any login.\n\n` +
+        `Is it the data of ${user.name} (${user.email})?\n\nYes: it moves into this login.\nNo: it stays for the login it belongs to (sign in with that login to take it).`,
+      ))) await claimLegacyData();
+      if (gone) return;
+      setDbUser(user.id);
+      await reload();
+      // Desktop app: an automatic backup of this login's data once a day.
+      if (isDesktop) {
+        const last = await meta.get<string>("lastAutoBackup");
+        if (!last || last.slice(0, 10) !== new Date().toISOString().slice(0, 10)) void autoBackupNow().catch(() => undefined);
+      }
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
     const check = () => {
       const t = session.token();
       if (t) syncRules(t).then((u) => {
         if (u.signedOut) {
-          session.clear();
-          setUser(null);
+          void signOut();
           return;
         }
         setRulesVersion(u.version);
@@ -90,12 +136,10 @@ export function App() {
     return () => clearInterval(timer);
   }, [user]);
 
-  // Desktop app: an automatic backup once a day on start and every time the window closes.
+  // Desktop app: an automatic backup of the signed-in login's data every time the window closes
+  // (and once a day on sign-in, above).
   useEffect(() => {
     if (!isDesktop) return;
-    void meta.get<string>("lastAutoBackup").then((last) => {
-      if (!last || last.slice(0, 10) !== new Date().toISOString().slice(0, 10)) void autoBackupNow().catch(() => undefined);
-    });
     const look = () => void newerDesktopVersion(APP_VERSION).then(setNewVersion);
     look();
     const timer = setInterval(look, 6 * 3600 * 1000);
@@ -126,10 +170,7 @@ export function App() {
     if (!(await ask("Leave quick mode? Everything typed here will be deleted."))) return;
     await leaveQuickDb();
     setQuick(false);
-    setAllOffices([]);
-    setOfficeId(null);
-    setEmps([]);
-    setSalaryEmp(null);
+    clearScreens();
   }
 
   useEffect(() => {
@@ -147,6 +188,7 @@ export function App() {
     });
 
   if (!user && !quick) return <Login onSignedIn={setUser} onQuick={() => void startQuick()} />;
+  if (user && !quick && dbUser !== user.id) return <div className="page"><p className="muted">Opening your data…</p></div>;
 
   const backupOld = !isDesktop && (!lastBackup || Date.now() - Date.parse(lastBackup) > 14 * 86400000);
 
@@ -173,7 +215,7 @@ export function App() {
         <button onClick={() => { setNewOffice(true); setTab("office"); }}>New office</button>
         <span className="spacer" />
         <span>{user?.name}</span>
-        <button onClick={() => { session.clear(); setUser(null); }}>Sign out</button>
+        <button onClick={() => void signOut()}>Sign out</button>
         </>
         )}
       </header>

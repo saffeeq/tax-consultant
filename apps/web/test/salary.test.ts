@@ -113,3 +113,16 @@ describe("named heads under Other / Others", () => {
     expect(y.months[0]!.otherItems).toBeUndefined();
   });
 });
+
+describe("HRA limit", () => {
+  it("limits HRA to the rate x Rs 1,00,000", async () => {
+    const { hraFor } = await import("../src/salary");
+    expect(hraFor(80000, 0.1)).toBe(8000);
+    expect(hraFor(118100, 0.1)).toBe(10000);
+    expect(hraFor(150000, 0.08)).toBe(8000);
+    expect(hraFor(120000, 0.06)).toBe(6000);
+    expect(hraFor(166800, 0.04)).toBe(4000);
+    expect(hraFor(50000, 0.04)).toBe(2000);
+    expect(hraFor(50000, 0)).toBe(0);
+  });
+});

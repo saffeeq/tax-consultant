@@ -1,7 +1,7 @@
 import type { DaTable } from "./da";
 import { daScales } from "./da";
 import { emptyRow, MONTHS, newEmployee, withDefaults, type MonthRow, newOffice, newSalaryYear, type Employee, type Office, type SalaryYear } from "./model";
-import { arrearItemsOf, recalcYear, setHeadAmount, setHeads, withArrearItems } from "./salary";
+import { arrearItemsOf, hraFor, recalcYear, setHeadAmount, setHeads, withArrearItems } from "./salary";
 import { nameKey, type BillEmployee, type BillOffice, type DrawnRow, type InnerBill, type SalaryDrawn } from "./spark";
 
 export const HRA_RATES = [0.1, 0.08, 0.06, 0.04];
@@ -21,7 +21,7 @@ export interface PayPattern {
 export function payPattern(e: BillEmployee, scales: { rates: number[] }[], month: number): PayPattern {
   const daRate = e.basic ? Math.round((e.da / e.basic) * 1000) / 1000 : 0;
   const daScale = scales.findIndex((s) => Math.abs((s.rates[month] ?? -1) - daRate) < 0.003);
-  const exact = HRA_RATES.find((r) => e.hra > 0 && Math.abs(Math.round(e.basic * r) - e.hra) <= 1);
+  const exact = HRA_RATES.find((r) => e.hra > 0 && Math.abs(hraFor(e.basic, r) - e.hra) <= 1);
   return { daScale, daRate, hraRate: exact ?? 0, hraAmount: exact || !e.hra ? 0 : e.hra };
 }
 
